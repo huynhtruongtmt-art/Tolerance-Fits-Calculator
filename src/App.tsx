@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import {
   calculateFit,
+  evaluateActualFit,
+  evaluateMeasuredPart,
   formatDeviationMm,
   formatDeviationUm,
   formatLimitMm,
@@ -31,6 +33,7 @@ import {
 import { TRANSLATIONS, type Language } from './i18n/translations';
 import { ToleranceZoneChart, type DisplayUnit } from './components/ToleranceZoneChart';
 import { TransitionProbabilityCard } from './components/TransitionProbabilityCard';
+import { MeasurementCheckerCard } from './components/MeasurementCheckerCard';
 import { FitWizardModal, type WizardFitSelection } from './components/FitWizardModal';
 import { Iso2768Tab } from './components/Iso2768Tab';
 
@@ -73,6 +76,8 @@ export function App() {
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isWizardOpen, setIsWizardOpen] = useState<boolean>(false);
+  const [measuredHoleInput, setMeasuredHoleInput] = useState<string>('');
+  const [measuredShaftInput, setMeasuredShaftInput] = useState<string>('');
 
   useEffect(() => {
     localStorage.setItem('iso286-lang', lang);
@@ -95,6 +100,23 @@ export function App() {
     () => calculateFit(safeNominal, holeLetter, holeGrade, shaftLetter, shaftGrade),
     [safeNominal, holeLetter, holeGrade, shaftLetter, shaftGrade],
   );
+
+  const measuredHoleEval = useMemo(() => {
+    if (measuredHoleInput.trim() === '') return null;
+    const val = Number.parseFloat(measuredHoleInput);
+    return evaluateMeasuredPart(val, result.hole);
+  }, [measuredHoleInput, result.hole]);
+
+  const measuredShaftEval = useMemo(() => {
+    if (measuredShaftInput.trim() === '') return null;
+    const val = Number.parseFloat(measuredShaftInput);
+    return evaluateMeasuredPart(val, result.shaft);
+  }, [measuredShaftInput, result.shaft]);
+
+  const actualFitEval = useMemo(() => {
+    if (!measuredHoleEval || !measuredShaftEval) return null;
+    return evaluateActualFit(measuredHoleEval.measuredMm, measuredShaftEval.measuredMm);
+  }, [measuredHoleEval, measuredShaftEval]);
 
   const handleBasisToggle = (nextBasis: FitBasis) => {
     if (nextBasis === basis) return;
@@ -540,7 +562,14 @@ export function App() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               {/* Left Column: Dynamic SVG Chart + Transition Probability + Hole/Shaft Limit Cards */}
               <div className="lg:col-span-7 space-y-5">
-                <ToleranceZoneChart result={result} unit={unit} isDark={isDark} t={t} />
+                <ToleranceZoneChart
+                  result={result}
+                  unit={unit}
+                  isDark={isDark}
+                  t={t}
+                  measuredHole={measuredHoleEval}
+                  measuredShaft={measuredShaftEval}
+                />
 
                 {result.fitType === 'transition' && result.transitionProbability && (
                   <TransitionProbabilityCard
@@ -744,6 +773,23 @@ export function App() {
                     </div>
                   </div>
                 </section>
+
+                {/* Measured Part Go / No-Go Checker Card */}
+                <MeasurementCheckerCard
+                  result={result}
+                  holeInput={measuredHoleInput}
+                  shaftInput={measuredShaftInput}
+                  onHoleInputChange={setMeasuredHoleInput}
+                  onShaftInputChange={setMeasuredShaftInput}
+                  onClear={() => {
+                    setMeasuredHoleInput('');
+                    setMeasuredShaftInput('');
+                  }}
+                  holeEval={measuredHoleEval}
+                  shaftEval={measuredShaftEval}
+                  actualFit={actualFitEval}
+                  t={t}
+                />
 
                 {/* CAD Drawing Callouts Card */}
                 <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111722] p-4 shadow-sm space-y-3">

@@ -86,6 +86,33 @@ export interface TransitionProbabilityResult {
   probableMaxInterferenceUm: number;
 }
 
+export type MeasurementStatus = 'pass' | 'undersize' | 'oversize';
+
+export interface MeasuredEvaluation {
+  kind: 'hole' | 'shaft';
+  measuredMm: number;
+  /** Measured deviation relative to nominal size: (measuredMm - nominalMm) * 1000 (µm) */
+  deviationFromNominalUm: number;
+  status: MeasurementStatus;
+  /**
+   * Signed deviation from the nearest violated limit (µm):
+   *  - oversize: positive excess above max limit (> 0)
+   *  - undersize: negative deficit below min limit (< 0)
+   *  - pass: positive margin to nearest limit (>= 0)
+   */
+  limitOffsetUm: number;
+  limitOffsetMm: number;
+}
+
+export interface ActualFitEvaluation {
+  holeMeasuredMm: number;
+  shaftMeasuredMm: number;
+  /** Signed actual clearance S_actual = D_meas - d_meas in µm (>0 clearance, <0 interference) */
+  actualClearanceUm: number;
+  actualClearanceMm: number;
+  kind: 'clearance' | 'interference' | 'zero';
+}
+
 export interface FitCalculationResult {
   nominalMm: number;
   mainStep: MainStep;
@@ -1011,5 +1038,85 @@ export function calculateFit(
     holeCalloutUm,
     shaftCalloutUm,
     workshopNoteKey: classifyWorkshopNote(hole, shaft, fitType),
+  };
+}
+
+/**
+ * Evaluate a real-world measured Hole or Shaft diameter (mm) against its ISO 286 limits.
+ */
+export function evaluateMeasuredPart(
+  measuredMm: number,
+  element: ElementTolerance,
+): MeasuredEvaluation | null {
+  if (!Number.isFinite(measuredMm) || measuredMm <= 0) {
+    return null;
+  }
+
+  const deviationFromNominalUm = roundUm((measuredMm - element.nominalMm) * 1000);
+  const eps = 1e-6;
+
+  if (deviationFromNominalUm > element.upperUm + eps) {
+    const excessUm = roundUm(deviationFromNominalUm - element.upperUm);
+    return {
+      kind: element.kind,
+      measuredMm,
+      deviationFromNominalUm,
+      status: 'oversize',
+      limitOffsetUm: excessUm,
+      limitOffsetMm: roundMm(excessUm / 1000),
+    };
+  }
+
+  if (deviationFromNominalUm < element.lowerUm - eps) {
+    const deficitUm = roundUm(deviationFromNominalUm - element.lowerUm); // negative
+    return {
+      kind: element.kind,
+      measuredMm,
+      deviationFromNominalUm,
+      status: 'undersize',
+      limitOffsetUm: deficitUm,
+      limitOffsetMm: roundMm(deficitUm / 1000),
+    };
+  }
+
+  const marginTop = roundUm(element.upperUm - deviationFromNominalUm);
+  const marginBottom = roundUm(deviationFromNominalUm - element.lowerUm);
+  const nearestMarginUm = roundUm(Math.min(marginTop, marginBottom));
+
+  return {
+    kind: element.kind,
+    measuredMm,
+    deviationFromNominalUm,
+    status: 'pass',
+    limitOffsetUm: nearestMarginUm,
+    limitOffsetMm: roundMm(nearestMarginUm / 1000),
+  };
+}
+
+/**
+ * Compute actual assembled fit clearance/interference from measured Hole & Shaft diameters.
+ */
+export function evaluateActualFit(
+  holeMeasuredMm: number,
+  shaftMeasuredMm: number,
+): ActualFitEvaluation | null {
+  if (!Number.isFinite(holeMeasuredMm) || !Number.isFinite(shaftMeasuredMm)) {
+    return null;
+  }
+  if (holeMeasuredMm <= 0 || shaftMeasuredMm <= 0) {
+    return null;
+  }
+
+  const actualClearanceUm = roundUm((holeMeasuredMm - shaftMeasuredMm) * 1000);
+  const actualClearanceMm = roundMm(actualClearanceUm / 1000);
+  const kind =
+    actualClearanceUm > 0 ? 'clearance' : actualClearanceUm < 0 ? 'interference' : 'zero';
+
+  return {
+    holeMeasuredMm,
+    shaftMeasuredMm,
+    actualClearanceUm,
+    actualClearanceMm,
+    kind,
   };
 }

@@ -50,6 +50,9 @@ export interface Translations {
     clearanceLabel: string;
     interferenceLabel: string;
     deltaRuleBadge: string;
+    measuredHoleMarker: string;
+    measuredShaftMarker: string;
+    offScale: string;
   };
   results: {
     holeDetails: string;
@@ -136,6 +139,26 @@ export interface Translations {
         assemblyTip: string;
       }
     >;
+  };
+  checker: {
+    title: string;
+    subtitle: string;
+    clear: string;
+    holeInputLabel: string;
+    shaftInputLabel: string;
+    limitsLabel: string;
+    passBadge: string;
+    undersizeBadge: string;
+    oversizeBadge: string;
+    withinTolerance: string;
+    overMaxLabel: string;
+    underMinLabel: string;
+    devFromNominal: string;
+    actualFitTitle: string;
+    actualClearance: string;
+    actualInterference: string;
+    actualZeroFit: string;
+    enterPrompt: string;
   };
   iso2768: {
     title: string;
@@ -224,6 +247,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       clearanceLabel: 'Clearance',
       interferenceLabel: 'Interference',
       deltaRuleBadge: 'Δ-Rule Applied',
+      measuredHoleMarker: 'Dmeas',
+      measuredShaftMarker: 'dmeas',
+      offScale: 'Off-scale',
     },
     results: {
       holeDetails: 'Hole Limits',
@@ -479,6 +505,26 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         },
       },
     },
+    checker: {
+      title: 'Measured Part Go / No-Go Checker',
+      subtitle: 'Enter actual micrometer/CMM readings (mm) to verify against ISO limits',
+      clear: 'Clear',
+      holeInputLabel: 'Measured Hole (Dmeas)',
+      shaftInputLabel: 'Measured Shaft (dmeas)',
+      limitsLabel: 'Limits',
+      passBadge: 'PASS',
+      undersizeBadge: 'UNDERSIZE',
+      oversizeBadge: 'OVERSIZE',
+      withinTolerance: 'Margin to nearest limit',
+      overMaxLabel: 'over',
+      underMinLabel: 'below',
+      devFromNominal: 'Dev',
+      actualFitTitle: 'Actual Assembled Fit (Sactual = Dmeas − dmeas)',
+      actualClearance: 'Actual Clearance',
+      actualInterference: 'Actual Interference',
+      actualZeroFit: 'Exact Zero Fit',
+      enterPrompt: 'Enter measured Hole and/or Shaft diameters to plot live Go/No-Go markers on the diagram.',
+    },
     iso2768: {
       title: 'ISO 2768-1 General Tolerances',
       subtitle: 'Permissible deviations for untoleranced linear, chamfer/radius, and angular dimensions',
@@ -570,6 +616,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       clearanceLabel: 'Độ hở',
       interferenceLabel: 'Độ dôi',
       deltaRuleBadge: 'Áp dụng quy tắc Δ',
+      measuredHoleMarker: 'Dđo',
+      measuredShaftMarker: 'dđo',
+      offScale: 'Ngoài thang đo',
     },
     results: {
       holeDetails: 'Thông số Lỗ',
@@ -824,6 +873,26 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           assemblyTip: 'Ưu tiên lắp co nhiệt (gia nhiệt lỗ / làm lạnh trục) hoặc ép thủy lực lực lớn; nhớ kiểm bền ứng suất vòng!',
         },
       },
+    },
+    checker: {
+      title: 'Kiểm tra Đạt / Không đạt (Go / No-Go)',
+      subtitle: 'Nhập kích thước đo thực tế (mm) để đối chiếu với giới hạn ISO',
+      clear: 'Xóa',
+      holeInputLabel: 'Đường kính Lỗ đo (Dmeas)',
+      shaftInputLabel: 'Đường kính Trục đo (dmeas)',
+      limitsLabel: 'Giới hạn',
+      passBadge: 'ĐẠT',
+      undersizeBadge: 'NHỎ HƠN GIỚI HẠN',
+      oversizeBadge: 'LỚN HƠN GIỚI HẠN',
+      withinTolerance: 'Cách giới hạn gần nhất',
+      overMaxLabel: 'vượt',
+      underMinLabel: 'dưới',
+      devFromNominal: 'Sai lệch',
+      actualFitTitle: 'Lắp ghép thực tế (Sactual = Dmeas − dmeas)',
+      actualClearance: 'Độ hở thực tế',
+      actualInterference: 'Độ dôi thực tế',
+      actualZeroFit: 'Tiếp xúc không độ hở (0)',
+      enterPrompt: 'Nhập giá trị đo thực tế của Lỗ và/hoặc Trục để hiển thị dấu kiểm tra trực tiếp trên sơ đồ.',
     },
     iso2768: {
       title: 'Dung sai chung ISO 2768-1',

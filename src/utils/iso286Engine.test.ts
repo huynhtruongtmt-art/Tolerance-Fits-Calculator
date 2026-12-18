@@ -5,6 +5,8 @@ import {
   calculateShaftTolerance,
   computeToleranceFactor,
   erf,
+  evaluateActualFit,
+  evaluateMeasuredPart,
   getMainStep,
   getStandardToleranceUm,
   HOLE_LETTERS,
@@ -258,5 +260,47 @@ describe('Transition Fit 6σ Statistical Probability Engine', () => {
     // Clearance & Interference fits must return null
     expect(calculateFit(50, 'H', 7, 'g', 6).transitionProbability).toBeNull();
     expect(calculateFit(40, 'H', 7, 'p', 6).transitionProbability).toBeNull();
+  });
+});
+
+describe('Measured Part Go / No-Go Checker', () => {
+  it('Verifies Ø50 H7/g6: Hole 50.012 & Shaft 49.985 → PASS & +27 µm actual clearance', () => {
+    const fit = calculateFit(50, 'H', 7, 'g', 6);
+    const holeEval = evaluateMeasuredPart(50.012, fit.hole);
+    const shaftEval = evaluateMeasuredPart(49.985, fit.shaft);
+    const actual = evaluateActualFit(50.012, 49.985);
+
+    expect(holeEval).not.toBeNull();
+    expect(holeEval!.status).toBe('pass');
+    expect(holeEval!.deviationFromNominalUm).toBe(12);
+    expect(holeEval!.limitOffsetUm).toBe(12); // min(25-12=13, 12-0=12)
+
+    expect(shaftEval).not.toBeNull();
+    expect(shaftEval!.status).toBe('pass');
+    expect(shaftEval!.deviationFromNominalUm).toBe(-15);
+    expect(shaftEval!.limitOffsetUm).toBe(6); // min(-9-(-15)=6, -15-(-25)=10)
+
+    expect(actual).not.toBeNull();
+    expect(actual!.kind).toBe('clearance');
+    expect(actual!.actualClearanceUm).toBe(27);
+    expect(actual!.actualClearanceMm).toBe(0.027);
+  });
+
+  it('Verifies Ø50 H7 oversize (50.030 → +5 µm) and undersize (49.995 → -5 µm) plus actual interference', () => {
+    const fit = calculateFit(50, 'H', 7, 'g', 6);
+    const over = evaluateMeasuredPart(50.03, fit.hole);
+    expect(over!.status).toBe('oversize');
+    expect(over!.limitOffsetUm).toBe(5);
+    expect(over!.limitOffsetMm).toBe(0.005);
+
+    const under = evaluateMeasuredPart(49.995, fit.hole);
+    expect(under!.status).toBe('undersize');
+    expect(under!.limitOffsetUm).toBe(-5);
+    expect(under!.limitOffsetMm).toBe(-0.005);
+
+    const actualInterf = evaluateActualFit(50.005, 50.018);
+    expect(actualInterf!.kind).toBe('interference');
+    expect(actualInterf!.actualClearanceUm).toBe(-13);
+    expect(actualInterf!.actualClearanceMm).toBe(-0.013);
   });
 });

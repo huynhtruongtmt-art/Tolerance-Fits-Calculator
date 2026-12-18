@@ -3,6 +3,7 @@ import {
   formatDeviationMm,
   formatDeviationUm,
   type FitCalculationResult,
+  type MeasuredEvaluation,
 } from '../utils/iso286Engine';
 import type { Translations } from '../i18n/translations';
 
@@ -13,6 +14,8 @@ interface ToleranceZoneChartProps {
   unit: DisplayUnit;
   isDark: boolean;
   t: Translations;
+  measuredHole?: MeasuredEvaluation | null;
+  measuredShaft?: MeasuredEvaluation | null;
 }
 
 function formatVal(valUm: number, unit: DisplayUnit): string {
@@ -165,6 +168,8 @@ export const ToleranceZoneChart: React.FC<ToleranceZoneChartProps> = ({
   unit,
   isDark,
   t,
+  measuredHole,
+  measuredShaft,
 }) => {
   const width = 660;
   const height = 370;
@@ -270,6 +275,101 @@ export const ToleranceZoneChart: React.FC<ToleranceZoneChartProps> = ({
   const shaftEiLabelY = shaftLabelTight ? yEi + 11 : yEi + 3;
 
   const unitSuffix = unit === 'mm' ? 'mm' : 'µm';
+
+  const renderMeasuredMarker = (
+    evaluation: MeasuredEvaluation,
+    barX: number,
+    labelPrefix: string,
+  ) => {
+    const isPass = evaluation.status === 'pass';
+    const markerColor = isPass ? colors.clearance : colors.interference;
+    const devUm = evaluation.deviationFromNominalUm;
+
+    const isAbove = devUm > scale.domainMax;
+    const isBelow = devUm < scale.domainMin;
+    const isOffScale = isAbove || isBelow;
+
+    const clampedY = isAbove
+      ? padTop + 6
+      : isBelow
+        ? height - padBottom - 6
+        : scale.toY(devUm);
+
+    const centerX = barX + barW / 2;
+    const valLabel = formatVal(devUm, unit);
+    const pillText = isAbove
+      ? `▲ ${labelPrefix} ${valLabel}`
+      : isBelow
+        ? `▼ ${labelPrefix} ${valLabel}`
+        : `${labelPrefix} ${valLabel}`;
+
+    const pillW = Math.max(74, pillText.length * 6.2 + 12);
+    const pillY = isAbove ? clampedY + 13 : isBelow ? clampedY - 13 : clampedY - 14;
+
+    return (
+      <g>
+        {/* Horizontal inspection line across the tolerance bar */}
+        <line
+          x1={barX - 6}
+          y1={clampedY}
+          x2={barX + barW + 6}
+          y2={clampedY}
+          stroke={markerColor}
+          strokeWidth={2}
+          strokeDasharray={isOffScale ? '4 2' : undefined}
+        />
+
+        {/* Target dot (in-scale) or off-scale directional arrow */}
+        {isOffScale ? (
+          <polygon
+            points={
+              isAbove
+                ? `${centerX},${clampedY - 8} ${centerX - 5.5},${clampedY + 1} ${centerX + 5.5},${clampedY + 1}`
+                : `${centerX},${clampedY + 8} ${centerX - 5.5},${clampedY - 1} ${centerX + 5.5},${clampedY - 1}`
+            }
+            fill={markerColor}
+          />
+        ) : (
+          <>
+            <circle
+              cx={centerX}
+              cy={clampedY}
+              r={5.5}
+              fill={colors.pillBg}
+              stroke={markerColor}
+              strokeWidth={2.2}
+            />
+            <circle cx={centerX} cy={clampedY} r={2.2} fill={markerColor} />
+          </>
+        )}
+
+        {/* Crisp pill readout */}
+        <g transform={`translate(${centerX}, ${pillY})`}>
+          <rect
+            x={-pillW / 2}
+            y={-9}
+            width={pillW}
+            height={17}
+            rx={3.5}
+            fill={colors.pillBg}
+            stroke={markerColor}
+            strokeWidth={1.2}
+          />
+          <text
+            x={0}
+            y={2.5}
+            textAnchor="middle"
+            fontSize={9}
+            fontWeight={700}
+            fill={markerColor}
+            className="font-mono-tech"
+          >
+            {pillText}
+          </text>
+        </g>
+      </g>
+    );
+  };
 
   return (
     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111722] overflow-hidden shadow-sm">
@@ -459,8 +559,10 @@ export const ToleranceZoneChart: React.FC<ToleranceZoneChartProps> = ({
               fill="url(#holeHatch)"
               rx={2}
             />
-            {/* Center label inside hole bar if tall enough */}
-            {holeBarH >= 24 && (
+            {/* Center label inside hole bar if tall enough and unobstructed by measured marker */}
+            {holeBarH >= 24 &&
+              (!measuredHole ||
+                Math.abs(scale.toY(measuredHole.deviationFromNominalUm) - (yES + yEI) / 2) > 28) && (
               <text
                 x={holeX + barW / 2}
                 y={(yES + yEI) / 2 + 4}
@@ -544,7 +646,9 @@ export const ToleranceZoneChart: React.FC<ToleranceZoneChartProps> = ({
               fill="url(#shaftHatch)"
               rx={2}
             />
-            {shaftBarH >= 24 && (
+            {shaftBarH >= 24 &&
+              (!measuredShaft ||
+                Math.abs(scale.toY(measuredShaft.deviationFromNominalUm) - (yEs + yEi) / 2) > 28) && (
               <text
                 x={shaftX + barW / 2}
                 y={(yEs + yEi) / 2 + 4}
@@ -696,6 +800,11 @@ export const ToleranceZoneChart: React.FC<ToleranceZoneChartProps> = ({
               />
             </>
           )}
+          {/* LIVE MEASURED PART MARKERS (Go / No-Go) */}
+          {measuredHole &&
+            renderMeasuredMarker(measuredHole, holeX, t.chart.measuredHoleMarker)}
+          {measuredShaft &&
+            renderMeasuredMarker(measuredShaft, shaftX, t.chart.measuredShaftMarker)}
         </svg>
       </div>
     </div>
