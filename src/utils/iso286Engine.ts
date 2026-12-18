@@ -913,10 +913,10 @@ function classifyWorkshopNote(
   if (matchedPreset) return matchedPreset.noteKey;
 
   const pairLetters = `${hole.letter}/${shaft.letter}`;
-  if (['H/a', 'H/b', 'H/c', 'H/d', 'A/h', 'B/h', 'C/h', 'D/h'].includes(pairLetters)) {
+  if (['H/a', 'H/b', 'H/c', 'A/h', 'B/h', 'C/h'].includes(pairLetters)) {
     return 'loose_running';
   }
-  if (['H/e', 'E/h'].includes(pairLetters)) return 'free_running';
+  if (['H/d', 'H/e', 'D/h', 'E/h'].includes(pairLetters)) return 'free_running';
   if (['H/f', 'F/h'].includes(pairLetters)) return 'close_running';
   if (['H/g', 'G/h'].includes(pairLetters)) return 'sliding';
   if (pairLetters === 'H/h') return 'locational_clearance';

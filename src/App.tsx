@@ -10,6 +10,7 @@ import {
   Table2,
   Languages,
   ArrowLeftRight,
+  Compass,
 } from 'lucide-react';
 import {
   calculateFit,
@@ -30,6 +31,7 @@ import {
 import { TRANSLATIONS, type Language } from './i18n/translations';
 import { ToleranceZoneChart, type DisplayUnit } from './components/ToleranceZoneChart';
 import { TransitionProbabilityCard } from './components/TransitionProbabilityCard';
+import { FitWizardModal, type WizardFitSelection } from './components/FitWizardModal';
 import { Iso2768Tab } from './components/Iso2768Tab';
 
 type ActiveTab = 'iso286' | 'iso2768';
@@ -70,6 +72,7 @@ export function App() {
   const [shaftGrade, setShaftGrade] = useState<ITGrade>(6);
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isWizardOpen, setIsWizardOpen] = useState<boolean>(false);
 
   useEffect(() => {
     localStorage.setItem('iso286-lang', lang);
@@ -119,6 +122,14 @@ export function App() {
     setHoleGrade(preset.holeGrade);
     setShaftLetter(preset.shaftLetter);
     setShaftGrade(preset.shaftGrade);
+  };
+
+  const handleApplyWizardFit = (selection: WizardFitSelection) => {
+    setBasis('hole');
+    setHoleLetter(selection.holeLetter);
+    setHoleGrade(selection.holeGrade);
+    setShaftLetter(selection.shaftLetter);
+    setShaftGrade(selection.shaftGrade);
   };
 
   const handleCopy = async (id: string, text: string) => {
@@ -469,35 +480,46 @@ export function App() {
                 </div>
               </div>
 
-              {/* ISO Preferred Fits Quick Chips */}
-              <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">
-                  {t.controls.preferredFits}:
-                </span>
-                {presets.map((preset) => {
-                  const isActive = activePresetLabel === preset.label;
-                  const dotColor =
-                    preset.category === 'clearance'
-                      ? 'bg-emerald-500'
-                      : preset.category === 'transition'
-                        ? 'bg-amber-500'
-                        : 'bg-rose-500';
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => applyPreset(preset)}
-                      className={`font-mono-tech inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border transition-all cursor-pointer ${
-                        isActive
-                          ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
-                          : 'bg-slate-50 dark:bg-[#0d131c] border-slate-200 dark:border-slate-700/90 text-slate-700 dark:text-slate-300 hover:border-sky-400 dark:hover:border-sky-500'
-                      }`}
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-white' : dotColor}`} />
-                      {preset.label}
-                    </button>
-                  );
-                })}
+              {/* ISO Preferred Fits Quick Chips + Fit Selection Wizard Trigger */}
+              <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">
+                    {t.controls.preferredFits}:
+                  </span>
+                  {presets.map((preset) => {
+                    const isActive = activePresetLabel === preset.label;
+                    const dotColor =
+                      preset.category === 'clearance'
+                        ? 'bg-emerald-500'
+                        : preset.category === 'transition'
+                          ? 'bg-amber-500'
+                          : 'bg-rose-500';
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => applyPreset(preset)}
+                        className={`font-mono-tech inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border transition-all cursor-pointer ${
+                          isActive
+                            ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                            : 'bg-slate-50 dark:bg-[#0d131c] border-slate-200 dark:border-slate-700/90 text-slate-700 dark:text-slate-300 hover:border-sky-400 dark:hover:border-sky-500'
+                        }`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-white' : dotColor}`} />
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsWizardOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-sky-500/50 bg-sky-500/12 hover:bg-sky-600 text-sky-700 dark:text-sky-300 hover:text-white transition-all shadow-xs cursor-pointer shrink-0"
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                  {t.controls.fitWizardBtn}
+                </button>
               </div>
             </section>
 
@@ -842,6 +864,16 @@ export function App() {
           <span className="font-mono-tech">{t.footer.precisionNote}</span>
         </div>
       </footer>
+
+      {/* Beginner-Friendly Fit Selection Wizard Modal */}
+      <FitWizardModal
+        isOpen={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+        onApply={handleApplyWizardFit}
+        nominalMm={safeNominal}
+        unit={unit}
+        t={t}
+      />
     </div>
   );
 }

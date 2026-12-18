@@ -36,6 +36,7 @@ export interface Translations {
     grade: string;
     units: string;
     preferredFits: string;
+    fitWizardBtn: string;
     swapBasisHint: string;
   };
   fitTypes: Record<FitType, { label: string; short: string; desc: string }>;
@@ -92,6 +93,49 @@ export interface Translations {
     meanMarker: string;
     axisLabel: string;
     assumptionFootnote: string;
+  };
+  wizard: {
+    title: string;
+    subtitle: string;
+    stepLabel: string;
+    steps: [string, string, string];
+    back: string;
+    startOver: string;
+    close: string;
+    applyFit: string;
+    step1Question: string;
+    step1Hint: string;
+    motionYesTitle: string;
+    motionYesDesc: string;
+    motionYesBadge: string;
+    motionNoTitle: string;
+    motionNoDesc: string;
+    motionNoBadge: string;
+    step2MotionQuestion: string;
+    step2MotionHint: string;
+    step2StationaryQuestion: string;
+    step2StationaryHint: string;
+    stationaryGroups: {
+      frequent: { title: string; desc: string };
+      occasional: { title: string; desc: string };
+      permanent: { title: string; desc: string };
+    };
+    step3Title: string;
+    step3Subtitle: string;
+    whyItFits: string;
+    examplesLabel: string;
+    assemblyTipLabel: string;
+    previewAtNominal: string;
+    options: Record<
+      string,
+      {
+        name: string;
+        shortDesc: string;
+        reason: string;
+        examples: string;
+        assemblyTip: string;
+      }
+    >;
   };
   iso2768: {
     title: string;
@@ -150,6 +194,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       grade: 'IT Grade',
       units: 'Display Unit',
       preferredFits: 'ISO Preferred Fits',
+      fitWizardBtn: 'Fit Wizard',
       swapBasisHint: 'Switches basis class automatically',
     },
     fitTypes: {
@@ -310,6 +355,130 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       assumptionFootnote:
         'Assumes 6σ normal distribution centered in tolerance zones (σD = TD/6, σd = Td/6, probable limits at ±3σs covering 99.73%).',
     },
+    wizard: {
+      title: 'Fit Selection Wizard',
+      subtitle: 'Answer 2 quick questions to pick the right ISO 286 fit for your assembly',
+      stepLabel: 'Step',
+      steps: ['Relative Motion', 'Fit Requirement', 'Recommendation'],
+      back: 'Back',
+      startOver: 'Start Over',
+      close: 'Close',
+      applyFit: 'Apply Fit',
+      step1Question: 'Does the shaft need to rotate or slide freely inside the hole?',
+      step1Hint: 'Choose whether parts move continuously during operation or stay fixed together.',
+      motionYesTitle: 'Yes — Continuous rotation or sliding',
+      motionYesDesc: 'Bearings, rotating shafts, sliding gears, guide bushings, and pistons that need guaranteed running clearance.',
+      motionYesBadge: 'Clearance Fits',
+      motionNoTitle: 'No — Stationary / fixed assembly',
+      motionNoDesc: 'Hubs, gears, bearing rings, locating pins, or press-fitted sleeves that do not rotate relative to each other.',
+      motionNoBadge: 'Location / Transition / Press',
+      step2MotionQuestion: 'How much running clearance and precision do you need?',
+      step2MotionHint: 'Tighter clearances improve guidance accuracy but require finer machining and lubrication.',
+      step2StationaryQuestion: 'How often will this assembly be taken apart, and how much load does it carry?',
+      step2StationaryHint: 'Select the assembly frequency and preferred fit tightness.',
+      stationaryGroups: {
+        frequent: {
+          title: 'Frequent hand assembly / disassembly (Locational)',
+          desc: 'Easy to assemble by hand while keeping parts accurately centered.',
+        },
+        occasional: {
+          title: 'Occasional disassembly with mallet or puller (Accurate alignment)',
+          desc: 'Ideal for gears, pulleys, couplings, and rolling-element bearings.',
+        },
+        permanent: {
+          title: 'Permanent assembly / heavy torque transmission',
+          desc: 'Press or thermal shrink fit capable of carrying load without keys.',
+        },
+      },
+      step3Title: 'Recommended ISO 286 Fit',
+      step3Subtitle: 'Review the plain-language rationale and live limits for your current nominal diameter.',
+      whyItFits: 'Why this fit matches your use case',
+      examplesLabel: 'Typical Applications',
+      assemblyTipLabel: 'Workshop & Assembly Tip',
+      previewAtNominal: 'Live preview at current nominal size',
+      options: {
+        'H11/c11': {
+          name: 'Loose Running Fit',
+          shortDesc: 'Generous play for rough environments, dirt, corrosion, or big temperature swings.',
+          reason:
+            'Provides large positive clearance so parts still move freely even with coarse machining, thermal expansion, or dust contamination.',
+          examples: 'Agricultural machinery pivots, rough linkages, brake levers, and corroded outdoor shafts.',
+          assemblyTip: 'Assembles effortlessly by hand; economical to manufacture on standard lathes/drills.',
+        },
+        'H9/d9': {
+          name: 'Free Running Fit',
+          shortDesc: 'Reliable clearance for high-speed rotation, heavy journal bearings, and warm-running shafts.',
+          reason:
+            'Guarantees enough radial clearance for a full hydrodynamic oil film and thermal growth without binding.',
+          examples: 'High-speed rotating shafts, heavy plain journal bearings, electric motor sleeves, and pump shafts.',
+          assemblyTip: 'Free hand assembly; ensure steady oil or grease lubrication flow.',
+        },
+        'H8/f7': {
+          name: 'Close Running Fit',
+          shortDesc: 'Smooth, accurate running motion at moderate speeds and loads.',
+          reason:
+            'Balances accurate radial guidance with consistent clearance for grease or oil lubrication under normal operating temperatures.',
+          examples: 'Gearbox shafts in bronze bushings, machine-tool leadscrews, precision spindles, and rotary actuators.',
+          assemblyTip: 'Easy hand assembly; reamed or bored hole paired with turned/ground shaft.',
+        },
+        'H7/g6': {
+          name: 'Precision Sliding Fit',
+          shortDesc: 'Very tight clearance for precision guiding with almost zero perceptible play.',
+          reason:
+            'Keeps minimum clearance tiny so parts slide and turn smoothly without wobble, while still guaranteeing they never jam.',
+          examples: 'Sliding gearbox gears, clutch sleeves, precision dowel guide pins, hydraulic valve spools, and jigs.',
+          assemblyTip: 'Smooth hand assembly with light oil film; avoid continuous high-speed rotation.',
+        },
+        'H7/h6': {
+          name: 'Locational Clearance Fit',
+          shortDesc: 'Snug hand fit with zero minimum clearance for frequent tool-free disassembly.',
+          reason:
+            'Guarantees parts will never interfere (Smin = 0) while holding tight concentricity for parts removed and reinstalled often.',
+          examples: 'Interchangeable fixture rings, tool holders, quick-change collars, and precision stationary locating spigots.',
+          assemblyTip: 'Snug hand assembly without hammers; clean burrs carefully so parts seat smoothly.',
+        },
+        'H7/js6': {
+          name: 'Symmetric Light Location Fit',
+          shortDesc: 'Centered tolerance zone for ultra-snug locating with minimal hand or light-tap effort.',
+          reason:
+            'The shaft tolerance is split symmetrically around zero, delivering tighter average concentricity than H7/h6 while staying easy to service.',
+          examples: 'Precision coupling halves, alignment flanges, light-load bearing housings, and optical/instrument mounts.',
+          assemblyTip: 'Assemble by firm hand pressure or gentle palm/rubber-mallet tap.',
+        },
+        'H7/k6': {
+          name: 'Light Transition Fit',
+          shortDesc: 'Accurate concentric alignment for keyed gears, couplings, and bearing inner rings.',
+          reason:
+            'Eliminates unwanted radial play under load while keeping interference mild enough for servicing with a standard puller.',
+          examples: 'Rolling-element bearing inner rings, keyed gears, timing pulleys, and flywheel hubs.',
+          assemblyTip: 'Assemble with a rubber/brass mallet or light arbor press; use a key or spline to transmit torque.',
+        },
+        'H7/m6': {
+          name: 'Tight Transition Fit',
+          shortDesc: 'Higher interference probability for vibration, shock, or reversing radial loads.',
+          reason:
+            'Shifts the shaft zone deeper into interference for rock-solid concentricity while still allowing occasional maintenance disassembly.',
+          examples: 'Heavy-duty gears, high-speed pulleys, precision bearing seats under heavy radial load, and camshaft sprockets.',
+          assemblyTip: 'Use an arbor press or controlled mallet taps with light assembly oil; disassemble with a puller.',
+        },
+        'H7/p6': {
+          name: 'Light Press Interference Fit',
+          shortDesc: 'Guaranteed interference for rigid, permanent assemblies without heavy bore stress.',
+          reason:
+            'Ensures positive clamping interference across every part in the batch, preventing fretting or micro-slip in steel and cast-iron housings.',
+          examples: 'Bronze bushings pressed into steel housings, hardened dowel sleeves, gear rims, and motor shaft hubs.',
+          assemblyTip: 'Press-fit with an arbor or hydraulic press; add a 15°–30° lead-in chamfer and apply anti-seize/oil.',
+        },
+        'H7/s6': {
+          name: 'Medium Drive / Shrink Fit',
+          shortDesc: 'High clamping force for permanent heavy-torque assemblies without keys.',
+          reason:
+            'Generates strong radial contact pressure capable of transmitting substantial torque directly through friction in steel components.',
+          examples: 'Permanent steel couplings, heavy gear hubs, crankshaft pins, and high-torque rotor hubs.',
+          assemblyTip: 'Use thermal shrink assembly (heat hub / chill shaft) or hydraulic press; verify hub hoop stress against yield strength.',
+        },
+      },
+    },
     iso2768: {
       title: 'ISO 2768-1 General Tolerances',
       subtitle: 'Permissible deviations for untoleranced linear, chamfer/radius, and angular dimensions',
@@ -371,6 +540,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       grade: 'Cấp chính xác',
       units: 'Đơn vị hiển thị',
       preferredFits: 'Lắp ghép ưu tiên ISO',
+      fitWizardBtn: 'Trợ lý chọn kiểu lắp',
       swapBasisHint: 'Tự động đổi miền cơ sở',
     },
     fitTypes: {
@@ -530,6 +700,130 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       axisLabel: 'Độ hở S',
       assumptionFootnote:
         'Giả thiết phân bố chuẩn 6σ tập trung tại giữa miền dung sai (σD = TD/6, σd = Td/6, giới hạn xác suất ±3σs phủ 99.73%).',
+    },
+    wizard: {
+      title: 'Trợ lý chọn kiểu lắp ISO 286',
+      subtitle: 'Trả lời 2 câu hỏi nhanh để tìm kiểu lắp phù hợp nhất cho cụm chi tiết của bạn',
+      stepLabel: 'Bước',
+      steps: ['Chuyển động tương đối', 'Yêu cầu lắp ráp', 'Đề xuất kiểu lắp'],
+      back: 'Quay lại',
+      startOver: 'Chọn lại từ đầu',
+      close: 'Đóng',
+      applyFit: 'Áp dụng kiểu lắp',
+      step1Question: 'Trục có cần quay hoặc trượt tự do bên trong lỗ không?',
+      step1Hint: 'Xác định hai chi tiết có chuyển động tương đối liên tục hay được lắp cố định với nhau.',
+      motionYesTitle: 'Có — Quay hoặc trượt liên tục',
+      motionYesDesc: 'Ổ trượt, trục quay, bánh răng di trượt, bạc dẫn hướng hoặc piston cần độ hở đảm bảo.',
+      motionYesBadge: 'Nhóm Lắp lỏng',
+      motionNoTitle: 'Không — Lắp cố định / đứng yên',
+      motionNoDesc: 'Moay-ơ, bánh răng, vòng ổ bi, chốt định vị hoặc bạc ép không quay tương đối với nhau.',
+      motionNoBadge: 'Định vị / Trung gian / Lắp chặt',
+      step2MotionQuestion: 'Bạn cần độ hở chạy và độ chính xác dẫn hướng ở mức nào?',
+      step2MotionHint: 'Độ hở càng nhỏ thì dẫn hướng càng chính xác nhưng đòi hỏi gia công tinh và bôi trơn tốt hơn.',
+      step2StationaryQuestion: 'Tần suất tháo lắp và mức tải trọng của mối ghép như thế nào?',
+      step2StationaryHint: 'Chọn nhóm tần suất tháo lắp và kiểu lắp phù hợp nhất bên dưới.',
+      stationaryGroups: {
+        frequent: {
+          title: 'Tháo lắp thường xuyên bằng tay (Định vị)',
+          desc: 'Dễ tháo lắp không cần dụng cụ nhưng vẫn giữ đồng tâm chính xác.',
+        },
+        occasional: {
+          title: 'Thỉnh thoảng tháo lắp bằng búa mềm / cảo (Định tâm chính xác)',
+          desc: 'Phổ biến nhất cho bánh răng, puly, khớp nối và ổ lăn.',
+        },
+        permanent: {
+          title: 'Lắp cố định lâu dài / truyền mô-men xoắn lớn',
+          desc: 'Lắp ép hoặc co nhiệt, chịu tải lớn mà không cần then.',
+        },
+      },
+      step3Title: 'Kiểu lắp ISO 286 đề xuất',
+      step3Subtitle: 'Xem lý do kỹ thuật dễ hiểu và giá trị giới hạn thực tế theo đường kính danh nghĩa hiện tại.',
+      whyItFits: 'Tại sao kiểu lắp này phù hợp với nhu cầu của bạn',
+      examplesLabel: 'Ứng dụng thực tế điển hình',
+      assemblyTipLabel: 'Mẹo gia công & lắp ráp tại xưởng',
+      previewAtNominal: 'Xem trước theo đường kính danh nghĩa hiện tại',
+      options: {
+        'H11/c11': {
+          name: 'Lắp lỏng rộng (Chạy tự do lớn)',
+          shortDesc: 'Độ hở lớn cho môi trường bụi bẩn, gỉ sét, dung sai thô hoặc giãn nở nhiệt cao.',
+          reason:
+            'Tạo khe hở dương lớn giúp trục vẫn quay/trượt trơn tru ngay cả khi gia công cấp thấp, giãn nở nhiệt lớn hoặc dính bụi bẩn.',
+          examples: 'Khớp bản lề máy nông nghiệp, cơ cấu cần gạt thô, trục ngoài trời dễ ăn mòn.',
+          assemblyTip: 'Lắp tự do hoàn toàn bằng tay; chi phí gia công thấp trên máy tiện/khoan thông thường.',
+        },
+        'H9/d9': {
+          name: 'Lắp lỏng chạy tự do',
+          shortDesc: 'Độ hở ổn định cho trục quay tốc độ cao, ổ trượt tải lớn và chênh lệch nhiệt độ.',
+          reason:
+            'Đảm bảo không gian cho màng dầu bôi trơn thủy động đầy đủ và bù giãn nở nhiệt mà không gây bó kẹt.',
+          examples: 'Trục quay tốc độ cao, ổ trượt tải nặng, bạc động cơ điện và trục bơm công nghiệp.',
+          assemblyTip: 'Lắp tự do bằng tay; cần đảm bảo cấp dầu hoặc mỡ bôi trơn liên tục.',
+        },
+        'H8/f7': {
+          name: 'Lắp lỏng chạy chính xác',
+          shortDesc: 'Chuyển động quay êm và chính xác ở tốc độ và tải trọng trung bình.',
+          reason:
+            'Cân bằng tốt giữa độ chính xác dẫn hướng hướng kính và khe hở bôi trơn ổn định trong điều kiện làm việc tiêu chuẩn.',
+          examples: 'Trục hộp số trong bạc đồng, trục vít me máy công cụ, trục chính tốc độ vừa và cơ cấu dẫn hướng.',
+          assemblyTip: 'Lắp dễ dàng bằng tay; thường doa/tiện tinh lỗ kết hợp với trục tiện tinh hoặc mài.',
+        },
+        'H7/g6': {
+          name: 'Lắp trượt chính xác',
+          shortDesc: 'Độ hở rất nhỏ để dẫn hướng chính xác, gần như không cảm nhận độ rơ.',
+          reason:
+            'Giữ độ hở tối thiểu nhỏ nhất có thể để chi tiết trượt/xoay mượt mà không bị đảo, đồng thời đảm bảo không bao giờ kẹt chặt.',
+          examples: 'Bánh răng di trượt hộp số, ống ly hợp, chốt dẫn hướng khuôn, con trượt van thủy lực và đồ gá.',
+          assemblyTip: 'Lắp trơn bằng tay với lớp dầu mỏng; không khuyến nghị cho chuyển động quay tốc độ cao liên tục.',
+        },
+        'H7/h6': {
+          name: 'Lắp định vị có độ hở',
+          shortDesc: 'Lắp vừa khít bằng tay (Smin = 0), tối ưu cho chi tiết tháo lắp thường xuyên.',
+          reason:
+            'Đảm bảo không bao giờ bị dôi (Smin = 0) nhưng vẫn giữ độ đồng trục rất cao cho các cụm chi tiết hay phải tháo ra bảo trì.',
+          examples: 'Vòng định vị đồ gá, đầu kẹp dao thay nhanh, bạc định vị tháo lắp thường xuyên.',
+          assemblyTip: 'Lắp vừa khít bằng tay không cần búa; vát mép và làm sạch ba via để lắp vào nhẹ nhàng.',
+        },
+        'H7/js6': {
+          name: 'Lắp định vị đối xứng nhẹ',
+          shortDesc: 'Miền dung sai cân bằng quanh đường 0, định tâm rất khít với lực lắp tay nhẹ.',
+          reason:
+            'Dung sai trục phân bố đối xứng hai bên đường 0 giúp tăng độ đồng tâm hơn H7/h6 trong khi vẫn rất dễ tháo lắp.',
+          examples: 'Mặt bích khớp nối chính xác, thân ổ lăn tải nhẹ, cụm gá thiết bị đo và quang học.',
+          assemblyTip: 'Lắp bằng lực ấn tay chắc hoặc gõ nhẹ bằng búa cao su.',
+        },
+        'H7/k6': {
+          name: 'Lắp trung gian nhẹ (Định tâm)',
+          shortDesc: 'Định tâm chính xác cho bánh răng, khớp nối có then và vòng trong ổ lăn.',
+          reason:
+            'Triệt tiêu độ rơ không mong muốn khi chịu tải trong khi độ dôi đủ nhẹ để tháo ra bằng cảo tiêu chuẩn khi bảo trì.',
+          examples: 'Vòng trong ổ bi thông dụng, bánh răng có then, puly đai răng và bánh đà.',
+          assemblyTip: 'Lắp bằng búa cao su/búa đồng hoặc máy ép tay nhẹ; truyền mô-men xoắn bằng then hoặc then hoa.',
+        },
+        'H7/m6': {
+          name: 'Lắp trung gian chặt',
+          shortDesc: 'Xác suất lắp dôi cao hơn cho môi trường rung động, va đập hoặc tải hướng kính lớn.',
+          reason:
+            'Dịch miền trục sâu hơn vào vùng dôi giúp giữ đồng tâm cực kỳ ổn định dưới rung động nhưng vẫn có thể tháo khi đại tu.',
+          examples: 'Bánh răng chịu tải nặng, puly tốc độ cao, cổ trục lắp ổ bi tải nặng và nhông trục cam.',
+          assemblyTip: 'Dùng máy ép trục vít hoặc gõ có kiểm soát kèm dầu bôi trơn nhẹ; tháo bằng cảo chuyên dụng.',
+        },
+        'H7/p6': {
+          name: 'Lắp ép nhẹ (Lắp chặt định vị)',
+          shortDesc: 'Đảm bảo luôn có độ dôi cho mối ghép cứng vững mà không gây ứng suất quá lớn.',
+          reason:
+            'Cam kết độ dôi dương cho mọi chi tiết trong loạt sản xuất, chống xoay trượt cho bạc và ống lót trong thân thép/gang.',
+          examples: 'Bạc đồng ép vào thân thép, ống lót cứng, vành bánh răng và moay-ơ trục động cơ.',
+          assemblyTip: 'Dùng máy ép thủy lực hoặc ép trục vít; vát mép dẫn hướng 15°–30° và bôi dầu chống xước bề mặt.',
+        },
+        'H7/s6': {
+          name: 'Lắp ép trung bình / Lắp co nhiệt',
+          shortDesc: 'Lực kẹp hướng kính rất lớn cho mối ghép cố định truyền mô-men không cần then.',
+          reason:
+            'Tạo áp suất tiếp xúc lớn giúp truyền trực tiếp mô-men xoắn cao qua lực ma sát trên các chi tiết thép dày.',
+          examples: 'Khớp nối thép cố định, moay-ơ bánh răng tải nặng, chốt trục khuỷu và rô-to mô-men lớn.',
+          assemblyTip: 'Ưu tiên lắp co nhiệt (gia nhiệt lỗ / làm lạnh trục) hoặc ép thủy lực lực lớn; nhớ kiểm bền ứng suất vòng!',
+        },
+      },
     },
     iso2768: {
       title: 'Dung sai chung ISO 2768-1',
