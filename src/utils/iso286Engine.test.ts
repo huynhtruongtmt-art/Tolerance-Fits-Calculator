@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import {
+  calculateFit,
+  calculateHoleTolerance,
+  calculateShaftTolerance,
+  computeToleranceFactor,
+  getMainStep,
+  getStandardToleranceUm,
+  HOLE_LETTERS,
+  SHAFT_LETTERS,
+} from './iso286Engine';
+import {
+  lookupAngularTolerance,
+  lookupChamferTolerance,
+  lookupLinearTolerance,
+} from './iso2768Engine';
+
+describe('ISO 286-1 / ISO 286-2 Mandatory Benchmark Suite', () => {
+  it('Benchmark 1: Ø50 H7/g6 → Clearance Fit (Smax = +50 µm, Smin = +9 µm)', () => {
+    const res = calculateFit(50, 'H', 7, 'g', 6);
+    expect(res.hole.upperUm).toBe(25);
+    expect(res.hole.lowerUm).toBe(0);
+    expect(res.hole.itUm).toBe(25);
+    expect(res.hole.maxMm).toBe(50.025);
+    expect(res.hole.minMm).toBe(50);
+
+    expect(res.shaft.upperUm).toBe(-9);
+    expect(res.shaft.lowerUm).toBe(-25);
+    expect(res.shaft.itUm).toBe(16);
+    expect(res.shaft.maxMm).toBe(49.991);
+    expect(res.shaft.minMm).toBe(49.975);
+
+    expect(res.fitType).toBe('clearance');
+    expect(res.clearanceMaxUm).toBe(50);
+    expect(res.clearanceMinUm).toBe(9);
+    expect(res.interferenceMaxUm).toBeNull();
+    expect(res.interferenceMinUm).toBeNull();
+    expect(res.fitToleranceUm).toBe(41);
+    expect(res.holeCalloutMm).toBe('Ø50 H7 (+0.025 / 0)');
+    expect(res.shaftCalloutMm).toBe('Ø50 g6 (-0.009 / -0.025)');
+  });
+
+  it('Benchmark 2: Ø30 H7/k6 → Transition Fit (Smax = +19 µm, Nmax = 15 µm)', () => {
+    const res = calculateFit(30, 'H', 7, 'k', 6);
+    expect(res.hole.upperUm).toBe(21);
+    expect(res.hole.lowerUm).toBe(0);
+    expect(res.hole.itUm).toBe(21);
+
+    expect(res.shaft.upperUm).toBe(15);
+    expect(res.shaft.lowerUm).toBe(2);
+    expect(res.shaft.itUm).toBe(13);
+
+    expect(res.fitType).toBe('transition');
+    expect(res.clearanceMaxUm).toBe(19);
+    expect(res.interferenceMaxUm).toBe(15);
+    expect(res.clearanceMinUm).toBeNull();
+    expect(res.interferenceMinUm).toBeNull();
+    expect(res.fitToleranceUm).toBe(34);
+  });
+
+  it('Benchmark 3: Ø40 H7/p6 → Interference Fit (Nmax = 42 µm, Nmin = 1 µm)', () => {
+    const res = calculateFit(40, 'H', 7, 'p', 6);
+    expect(res.hole.upperUm).toBe(25);
+    expect(res.hole.lowerUm).toBe(0);
+
+    expect(res.shaft.upperUm).toBe(42);
+    expect(res.shaft.lowerUm).toBe(26);
+
+    expect(res.fitType).toBe('interference');
+    expect(res.interferenceMaxUm).toBe(42);
+    expect(res.interferenceMinUm).toBe(1);
+    expect(res.clearanceMaxUm).toBeNull();
+    expect(res.clearanceMinUm).toBeNull();
+    expect(res.fitToleranceUm).toBe(41);
+  });
+
+  it('Benchmark 4: Ø25 JS7 (±10.5 µm) & Ø100 h6 (0 / -22 µm)', () => {
+    const js7 = calculateHoleTolerance(25, 'JS', 7);
+    expect(js7.upperUm).toBe(10.5);
+    expect(js7.lowerUm).toBe(-10.5);
+    expect(js7.itUm).toBe(21);
+    expect(js7.maxMm).toBe(25.0105);
+    expect(js7.minMm).toBe(24.9895);
+
+    const h6 = calculateShaftTolerance(100, 'h', 6);
+    expect(h6.upperUm).toBe(0);
+    expect(h6.lowerUm).toBe(-22);
+    expect(h6.itUm).toBe(22);
+    expect(h6.maxMm).toBe(100);
+    expect(h6.minMm).toBe(99.978);
+  });
+});
+
+describe('ISO 286-1 Delta (Δ) Rule, Tolerance Factors & Edge Cases', () => {
+  it('Applies Δ = IT_n - IT_{n-1} correctly for K, M, N (<=IT8) and P-ZC (<=IT7)', () => {
+    // Ø50 (30–50): IT6=16, IT7=25 (Δ7=9), IT8=39 (Δ8=14)
+    // K7: ei(k)=+2 -> ES = -2 + 9 = +7, EI = 7 - 25 = -18
+    const k7 = calculateHoleTolerance(50, 'K', 7);
+    expect(k7.upperUm).toBe(7);
+    expect(k7.lowerUm).toBe(-18);
+    expect(k7.deltaAppliedUm).toBe(9);
+
+    // K8: ei(k)=+2 -> ES = -2 + 14 = +12, EI = 12 - 39 = -27
+    const k8 = calculateHoleTolerance(50, 'K', 8);
+    expect(k8.upperUm).toBe(12);
+    expect(k8.lowerUm).toBe(-27);
+
+    // N7: ei(n)=+17 -> ES = -17 + 9 = -8, EI = -8 - 25 = -33
+    const n7 = calculateHoleTolerance(50, 'N', 7);
+    expect(n7.upperUm).toBe(-8);
+    expect(n7.lowerUm).toBe(-33);
+
+    // N9 (>IT8, D>3): ES = 0, EI = -62
+    const n9 = calculateHoleTolerance(50, 'N', 9);
+    expect(n9.upperUm).toBe(0);
+    expect(n9.lowerUm).toBe(-62);
+
+    // P7 (<=IT7): ei(p)=+26 -> ES = -26 + 9 = -17, EI = -17 - 25 = -42
+    const p7 = calculateHoleTolerance(50, 'P', 7);
+    expect(p7.upperUm).toBe(-17);
+    expect(p7.lowerUm).toBe(-42);
+
+    // P8 (>=IT8): NO Δ -> ES = -26, EI = -26 - 39 = -65
+    const p8 = calculateHoleTolerance(50, 'P', 8);
+    expect(p8.upperUm).toBe(-26);
+    expect(p8.lowerUm).toBe(-65);
+    expect(p8.deltaAppliedUm).toBe(0);
+  });
+
+  it('Computes Shaft Basis fits (e.g. Ø50 K7/h6, P7/h6) matching Hole Basis equivalence', () => {
+    // Ø50 P7 (-17/-42) / h6 (0/-16) -> Nmax = 42, Nmin = 1 (identical to H7/p6!)
+    const p7h6 = calculateFit(50, 'P', 7, 'h', 6);
+    expect(p7h6.fitType).toBe('interference');
+    expect(p7h6.interferenceMaxUm).toBe(42);
+    expect(p7h6.interferenceMinUm).toBe(1);
+  });
+
+  it('Supports large diameters >500 mm up to 3150 mm with factor I', () => {
+    const step = getMainStep(1000);
+    expect(step.label).toBe('>800–1000 mm');
+    expect(step.factorSymbol).toBe('I');
+    expect(step.factorValue).toBeCloseTo(computeToleranceFactor(Math.sqrt(800 * 1000), true).value, 6);
+
+    const fit = calculateFit(1000, 'H', 7, 'g', 6);
+    expect(fit.hole.upperUm).toBe(90);
+    expect(fit.hole.lowerUm).toBe(0);
+    expect(fit.shaft.upperUm).toBe(-26);
+    expect(fit.shaft.lowerUm).toBe(-82);
+    expect(fit.fitType).toBe('clearance');
+    expect(fit.clearanceMinUm).toBe(26);
+    expect(fit.clearanceMaxUm).toBe(172);
+
+    // Upper boundary 3150 mm
+    const maxStep = getStandardToleranceUm(3150, 7);
+    expect(maxStep.itUm).toBe(210);
+    expect(maxStep.isStandardDefined).toBe(true);
+  });
+
+  it('Handles every single hole and shaft letter across boundary sizes without throwing', () => {
+    for (const d of [1, 3, 10, 50, 250, 500, 1200, 3150]) {
+      for (const h of HOLE_LETTERS) {
+        const res = calculateHoleTolerance(d, h, 7);
+        expect(res.upperUm).toBeGreaterThanOrEqual(res.lowerUm);
+      }
+      for (const s of SHAFT_LETTERS) {
+        const res = calculateShaftTolerance(d, s, 6);
+        expect(res.upperUm).toBeGreaterThanOrEqual(res.lowerUm);
+      }
+    }
+  });
+});
+
+describe('ISO 2768-1 General Tolerances Engine', () => {
+  it('Looks up linear, chamfer, and angular tolerances accurately', () => {
+    expect(lookupLinearTolerance(50, 'm').deviationMm).toBe(0.3);
+    expect(lookupLinearTolerance(50, 'f').deviationMm).toBe(0.15);
+    expect(lookupLinearTolerance(2, 'v').deviationMm).toBeNull();
+    expect(lookupLinearTolerance(2500, 'f').deviationMm).toBeNull();
+    expect(lookupLinearTolerance(2500, 'c').deviationMm).toBe(4.0);
+
+    expect(lookupChamferTolerance(2.5, 'm').deviationMm).toBe(0.2);
+    expect(lookupChamferTolerance(5, 'c').deviationMm).toBe(1.0);
+    expect(lookupChamferTolerance(10, 'f').deviationMm).toBe(1.0);
+
+    expect(lookupAngularTolerance(25, 'm').deviationStr).toBe('±0°30′');
+    expect(lookupAngularTolerance(100, 'c').deviationStr).toBe('±0°30′');
+    expect(lookupAngularTolerance(500, 'v').deviationStr).toBe('±0°20′');
+  });
+});
