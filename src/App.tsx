@@ -333,10 +333,14 @@ export function App() {
                       aria-label="Hole tolerance class letter"
                       value={holeLetter}
                       onChange={(e) => setHoleLetter(e.target.value as HoleLetter)}
-                      className="font-mono-tech rounded-lg border border-sky-300 dark:border-sky-500/40 bg-sky-50/50 dark:bg-sky-950/25 px-2.5 py-2 text-sm font-bold text-sky-900 dark:text-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-500/50"
+                      className="font-mono-tech rounded-lg border border-sky-300 dark:border-sky-500/45 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/50"
                     >
                       {HOLE_LETTERS.map((l) => (
-                        <option key={l} value={l} className="bg-white dark:bg-slate-900">
+                        <option
+                          key={l}
+                          value={l}
+                          className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                        >
                           {l}
                         </option>
                       ))}
@@ -345,10 +349,14 @@ export function App() {
                       aria-label="Hole tolerance IT grade"
                       value={holeGrade}
                       onChange={(e) => setHoleGrade(Number(e.target.value) as ITGrade)}
-                      className="font-mono-tech rounded-lg border border-sky-300 dark:border-sky-500/40 bg-sky-50/50 dark:bg-sky-950/25 px-2.5 py-2 text-sm font-bold text-sky-900 dark:text-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-500/50"
+                      className="font-mono-tech rounded-lg border border-sky-300 dark:border-sky-500/45 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/50"
                     >
                       {IT_GRADES.map((g) => (
-                        <option key={g} value={g} className="bg-white dark:bg-slate-900">
+                        <option
+                          key={g}
+                          value={g}
+                          className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                        >
                           IT{g}
                         </option>
                       ))}
@@ -370,10 +378,14 @@ export function App() {
                       aria-label="Shaft tolerance class letter"
                       value={shaftLetter}
                       onChange={(e) => setShaftLetter(e.target.value as ShaftLetter)}
-                      className="font-mono-tech rounded-lg border border-orange-300 dark:border-orange-500/40 bg-orange-50/50 dark:bg-orange-950/25 px-2.5 py-2 text-sm font-bold text-orange-900 dark:text-orange-200 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+                      className="font-mono-tech rounded-lg border border-orange-300 dark:border-orange-500/45 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
                     >
                       {SHAFT_LETTERS.map((l) => (
-                        <option key={l} value={l} className="bg-white dark:bg-slate-900">
+                        <option
+                          key={l}
+                          value={l}
+                          className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                        >
                           {l}
                         </option>
                       ))}
@@ -382,10 +394,14 @@ export function App() {
                       aria-label="Shaft tolerance IT grade"
                       value={shaftGrade}
                       onChange={(e) => setShaftGrade(Number(e.target.value) as ITGrade)}
-                      className="font-mono-tech rounded-lg border border-orange-300 dark:border-orange-500/40 bg-orange-50/50 dark:bg-orange-950/25 px-2.5 py-2 text-sm font-bold text-orange-900 dark:text-orange-200 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+                      className="font-mono-tech rounded-lg border border-orange-300 dark:border-orange-500/45 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
                     >
                       {IT_GRADES.map((g) => (
-                        <option key={g} value={g} className="bg-white dark:bg-slate-900">
+                        <option
+                          key={g}
+                          value={g}
+                          className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                        >
                           IT{g}
                         </option>
                       ))}
