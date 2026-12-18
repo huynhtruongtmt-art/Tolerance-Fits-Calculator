@@ -65,6 +65,27 @@ export interface ElementTolerance {
   warningKey?: string;
 }
 
+export interface TransitionProbabilityResult {
+  /** Mean clearance Sm = (Smax - Nmax) / 2 (µm) */
+  meanClearanceUm: number;
+  /** Hole standard deviation σD = TD / 6 (µm) */
+  holeSigmaUm: number;
+  /** Shaft standard deviation σd = Td / 6 (µm) */
+  shaftSigmaUm: number;
+  /** Combined fit standard deviation σS = sqrt(σD² + σd²) (µm) */
+  sigmaFitUm: number;
+  /** Z-score at zero clearance: z = Sm / σS */
+  zScore: number;
+  /** Probability of Clearance Fit (S > 0) in percent [0..100] */
+  clearanceProbabilityPct: number;
+  /** Probability of Interference Fit (S < 0) in percent [0..100] */
+  interferenceProbabilityPct: number;
+  /** Statistical probable maximum clearance Smax,p = Sm + 3·σS (µm) */
+  probableMaxClearanceUm: number;
+  /** Statistical probable maximum interference Nmax,p = 3·σS - Sm (µm) */
+  probableMaxInterferenceUm: number;
+}
+
 export interface FitCalculationResult {
   nominalMm: number;
   mainStep: MainStep;
@@ -82,6 +103,8 @@ export interface FitCalculationResult {
   interferenceMinUm: number | null;
   /** Fit tolerance Tf = TD + Td = S_max - S_min */
   fitToleranceUm: number;
+  /** 6σ statistical analysis (populated only for Transition Fits where Smax > 0 and Nmax > 0) */
+  transitionProbability: TransitionProbabilityResult | null;
   fitDesignation: string; // e.g. "Ø50 H7/g6"
   holeCalloutMm: string; // e.g. "Ø50 H7 (+0.025 / 0)"
   shaftCalloutMm: string; // e.g. "Ø50 g6 (-0.009 / -0.025)"
@@ -817,6 +840,69 @@ export function formatLimitMm(valMm: number): string {
   return fixed4.endsWith('0') ? valMm.toFixed(3) : fixed4;
 }
 
+/**
+ * High-precision Abramowitz & Stegun (7.1.26) approximation of the error function erf(x).
+ * Maximum absolute error < 1.5e-7 across all real x.
+ */
+export function erf(x: number): number {
+  const sign = x < 0 ? -1 : 1;
+  const ax = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * ax);
+  const a1 = 0.254829592;
+  const a2 = -0.284496736;
+  const a3 = 1.421413741;
+  const a4 = -1.453152027;
+  const a5 = 1.061405429;
+  const poly = ((((a5 * t + a4) * t + a3) * t + a2) * t + a1) * t;
+  return sign * (1 - poly * Math.exp(-ax * ax));
+}
+
+/**
+ * Standard normal cumulative distribution function Φ(z) = 0.5 * (1 + erf(z / sqrt(2))).
+ */
+export function normalCdf(z: number): number {
+  return 0.5 * (1 + erf(z / Math.SQRT2));
+}
+
+/**
+ * Compute 6σ statistical clearance vs. interference probability for a Transition Fit
+ * (where Smax > 0 and Nmax > 0), assuming centered normal distributions in hole & shaft zones.
+ */
+export function calculateTransitionProbability(
+  sMaxUm: number,
+  nMaxUm: number,
+  tdHoleUm: number,
+  tdShaftUm: number,
+): TransitionProbabilityResult | null {
+  if (sMaxUm <= 0 || nMaxUm <= 0 || tdHoleUm <= 0 || tdShaftUm <= 0) {
+    return null;
+  }
+
+  const meanClearanceUm = (sMaxUm - nMaxUm) / 2;
+  const holeSigmaUm = tdHoleUm / 6;
+  const shaftSigmaUm = tdShaftUm / 6;
+  const sigmaFitUm = Math.sqrt(holeSigmaUm * holeSigmaUm + shaftSigmaUm * shaftSigmaUm);
+
+  const zScore = meanClearanceUm / sigmaFitUm;
+  const pClearance = normalCdf(zScore) * 100;
+  const pInterference = 100 - pClearance;
+
+  const probableMaxClearanceUm = meanClearanceUm + 3 * sigmaFitUm;
+  const probableMaxInterferenceUm = 3 * sigmaFitUm - meanClearanceUm;
+
+  return {
+    meanClearanceUm,
+    holeSigmaUm,
+    shaftSigmaUm,
+    sigmaFitUm,
+    zScore,
+    clearanceProbabilityPct: pClearance,
+    interferenceProbabilityPct: pInterference,
+    probableMaxClearanceUm,
+    probableMaxInterferenceUm,
+  };
+}
+
 function classifyWorkshopNote(
   hole: ElementTolerance,
   shaft: ElementTolerance,
@@ -900,6 +986,11 @@ export function calculateFit(
   const holeCalloutUm = `Ø${nomLabel} ${hole.designation} (${formatDeviationUm(hole.upperUm)} / ${formatDeviationUm(hole.lowerUm)} µm)`;
   const shaftCalloutUm = `Ø${nomLabel} ${shaft.designation} (${formatDeviationUm(shaft.upperUm)} / ${formatDeviationUm(shaft.lowerUm)} µm)`;
 
+  const transitionProbability =
+    fitType === 'transition' && clearanceMaxUm !== null && interferenceMaxUm !== null
+      ? calculateTransitionProbability(clearanceMaxUm, interferenceMaxUm, hole.itUm, shaft.itUm)
+      : null;
+
   return {
     nominalMm,
     mainStep,
@@ -913,6 +1004,7 @@ export function calculateFit(
     interferenceMaxUm,
     interferenceMinUm,
     fitToleranceUm,
+    transitionProbability,
     fitDesignation: `Ø${nomLabel} ${hole.designation}/${shaft.designation}`,
     holeCalloutMm,
     shaftCalloutMm,

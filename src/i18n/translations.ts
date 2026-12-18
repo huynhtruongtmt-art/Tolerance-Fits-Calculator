@@ -76,6 +76,23 @@ export interface Translations {
     warnings: Record<string, string>;
   };
   workshopNotes: Record<WorkshopNoteKey, WorkshopNoteContent>;
+  probability: {
+    title: string;
+    subtitle: string;
+    badge6Sigma: string;
+    clearanceProb: string;
+    interferenceProb: string;
+    meanClearance: string;
+    combinedSigma: string;
+    probableMaxClearance: string;
+    probableMaxInterference: string;
+    interferenceRegion: string;
+    clearanceRegion: string;
+    zeroBoundary: string;
+    meanMarker: string;
+    axisLabel: string;
+    assumptionFootnote: string;
+  };
   iso2768: {
     title: string;
     subtitle: string;
@@ -274,6 +291,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           'Provides permanent radial clamping force between shaft and hub for concentricity and torque transmission.',
         assembly: 'Hydraulic press or thermal shrink-fit; check hub wall thickness and yield safety factor.',
       },
+    },
+    probability: {
+      title: 'Transition Fit Probability Analysis',
+      subtitle: 'Statistical clearance vs. interference distribution across batch assemblies',
+      badge6Sigma: '6σ Normal Model',
+      clearanceProb: 'Clearance Probability (Ps)',
+      interferenceProb: 'Interference Probability (Pn)',
+      meanClearance: 'Mean Clearance (Sm)',
+      combinedSigma: 'Std. Deviation (σs)',
+      probableMaxClearance: 'Probable Max Clearance (Smax,p)',
+      probableMaxInterference: 'Probable Max Interference (Nmax,p)',
+      interferenceRegion: 'INTERFERENCE (S < 0)',
+      clearanceRegion: 'CLEARANCE (S > 0)',
+      zeroBoundary: '0 (Boundary)',
+      meanMarker: 'Sm',
+      axisLabel: 'Clearance S',
+      assumptionFootnote:
+        'Assumes 6σ normal distribution centered in tolerance zones (σD = TD/6, σd = Td/6, probable limits at ±3σs covering 99.73%).',
     },
     iso2768: {
       title: 'ISO 2768-1 General Tolerances',
@@ -477,6 +512,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           'Tạo lực kẹp hướng kính cố định giữa trục và lỗ để đảm bảo độ cứng vững và truyền lực.',
         assembly: 'Dùng máy ép thủy lực hoặc lắp co nhiệt; kiểm tra chiều dày thành lỗ và giới hạn chảy vật liệu.',
       },
+    },
+    probability: {
+      title: 'Phân tích Xác suất Lắp trung gian',
+      subtitle: 'Phân bố thống kê xác suất lắp lỏng và lắp dôi trong loạt chi tiết',
+      badge6Sigma: 'Mô hình Chuẩn 6σ',
+      clearanceProb: 'Xác suất lắp lỏng (Ps)',
+      interferenceProb: 'Xác suất lắp dôi (Pn)',
+      meanClearance: 'Độ hở trung bình (Sm)',
+      combinedSigma: 'Độ lệch chuẩn (σs)',
+      probableMaxClearance: 'Độ hở xác suất (Smax,p)',
+      probableMaxInterference: 'Độ dôi xác suất (Nmax,p)',
+      interferenceRegion: 'LẮP DÔI (S < 0)',
+      clearanceRegion: 'LẮP LỎNG (S > 0)',
+      zeroBoundary: '0 (Ranh giới)',
+      meanMarker: 'Sm',
+      axisLabel: 'Độ hở S',
+      assumptionFootnote:
+        'Giả thiết phân bố chuẩn 6σ tập trung tại giữa miền dung sai (σD = TD/6, σd = Td/6, giới hạn xác suất ±3σs phủ 99.73%).',
     },
     iso2768: {
       title: 'Dung sai chung ISO 2768-1',

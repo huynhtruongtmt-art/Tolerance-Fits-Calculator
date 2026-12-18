@@ -4,9 +4,11 @@ import {
   calculateHoleTolerance,
   calculateShaftTolerance,
   computeToleranceFactor,
+  erf,
   getMainStep,
   getStandardToleranceUm,
   HOLE_LETTERS,
+  normalCdf,
   SHAFT_LETTERS,
 } from './iso286Engine';
 import {
@@ -185,5 +187,76 @@ describe('ISO 2768-1 General Tolerances Engine', () => {
     expect(lookupAngularTolerance(25, 'm').deviationStr).toBe('±0°30′');
     expect(lookupAngularTolerance(100, 'c').deviationStr).toBe('±0°30′');
     expect(lookupAngularTolerance(500, 'v').deviationStr).toBe('±0°20′');
+  });
+});
+
+describe('Transition Fit 6σ Statistical Probability Engine', () => {
+  it('Evaluates Abramowitz & Stegun erf and normalCdf with high precision', () => {
+    expect(erf(0)).toBeCloseTo(0, 7);
+    expect(normalCdf(0)).toBeCloseTo(0.5, 7);
+    expect(normalCdf(1.959964)).toBeCloseTo(0.975, 5);
+    expect(normalCdf(-1.959964)).toBeCloseTo(0.025, 5);
+  });
+
+  it('Verifies Ø30 H7/k6: Sm = +2 µm, σS ≈ 4.116 µm, P_clearance ≈ 68.6%, P_interference ≈ 31.4%', () => {
+    const res = calculateFit(30, 'H', 7, 'k', 6);
+    expect(res.fitType).toBe('transition');
+    expect(res.hole.itUm).toBe(21);
+    expect(res.shaft.itUm).toBe(13);
+    expect(res.clearanceMaxUm).toBe(19);
+    expect(res.interferenceMaxUm).toBe(15);
+
+    const prob = res.transitionProbability;
+    expect(prob).not.toBeNull();
+    expect(prob!.meanClearanceUm).toBeCloseTo(2, 6);
+    expect(prob!.sigmaFitUm).toBeCloseTo(4.116363, 3);
+    expect(prob!.clearanceProbabilityPct).toBeCloseTo(68.65, 1);
+    expect(prob!.interferenceProbabilityPct).toBeCloseTo(31.35, 1);
+    expect(prob!.probableMaxClearanceUm).toBeCloseTo(2 + 3 * 4.116363, 3);
+    expect(prob!.probableMaxInterferenceUm).toBeCloseTo(3 * 4.116363 - 2, 3);
+    expect(prob!.clearanceProbabilityPct + prob!.interferenceProbabilityPct).toBeCloseTo(100, 10);
+  });
+
+  it('Verifies Ø50 H7/m6: Sm = -4.5 µm and P_interference > P_clearance', () => {
+    const res = calculateFit(50, 'H', 7, 'm', 6);
+    expect(res.fitType).toBe('transition');
+    expect(res.hole.itUm).toBe(25);
+    expect(res.shaft.itUm).toBe(16);
+    expect(res.clearanceMaxUm).toBe(16);
+    expect(res.interferenceMaxUm).toBe(25);
+
+    const prob = res.transitionProbability;
+    expect(prob).not.toBeNull();
+    expect(prob!.meanClearanceUm).toBeCloseTo(-4.5, 6);
+    expect(prob!.interferenceProbabilityPct).toBeGreaterThan(prob!.clearanceProbabilityPct);
+    expect(prob!.interferenceProbabilityPct).toBeCloseTo(81.85, 1);
+    expect(prob!.clearanceProbabilityPct).toBeCloseTo(18.15, 1);
+    expect(prob!.clearanceProbabilityPct + prob!.interferenceProbabilityPct).toBeCloseTo(100, 10);
+  });
+
+  it('Ensures P_clearance + P_interference = 100% across transition fits and null for non-transition fits', () => {
+    const transitionCases: Array<[number, 'H' | 'K' | 'M', 7, 'js' | 'k' | 'm' | 'n' | 'h', 6]> = [
+      [30, 'H', 7, 'js', 6],
+      [30, 'H', 7, 'k', 6],
+      [50, 'H', 7, 'm', 6],
+      [50, 'H', 7, 'n', 6],
+      [50, 'K', 7, 'h', 6],
+      [50, 'M', 7, 'h', 6],
+    ];
+
+    for (const [d, hL, hG, sL, sG] of transitionCases) {
+      const res = calculateFit(d, hL, hG, sL, sG);
+      if (res.fitType === 'transition') {
+        expect(res.transitionProbability).not.toBeNull();
+        const sum =
+          res.transitionProbability!.clearanceProbabilityPct +
+          res.transitionProbability!.interferenceProbabilityPct;
+        expect(sum).toBeCloseTo(100, 10);
+      }
+    }
+
+    // Clearance & Interference fits must return null
+    expect(calculateFit(50, 'H', 7, 'g', 6).transitionProbability).toBeNull();
+    expect(calculateFit(40, 'H', 7, 'p', 6).transitionProbability).toBeNull();
   });
 });

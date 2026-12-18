@@ -29,6 +29,7 @@ import {
 } from './utils/iso286Engine';
 import { TRANSLATIONS, type Language } from './i18n/translations';
 import { ToleranceZoneChart, type DisplayUnit } from './components/ToleranceZoneChart';
+import { TransitionProbabilityCard } from './components/TransitionProbabilityCard';
 import { Iso2768Tab } from './components/Iso2768Tab';
 
 type ActiveTab = 'iso286' | 'iso2768';
@@ -499,9 +500,19 @@ export function App() {
 
             {/* Main 2-Column Metrology Workspace */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              {/* Left Column: Dynamic SVG Chart + Hole/Shaft Limit Cards */}
+              {/* Left Column: Dynamic SVG Chart + Transition Probability + Hole/Shaft Limit Cards */}
               <div className="lg:col-span-7 space-y-5">
                 <ToleranceZoneChart result={result} unit={unit} isDark={isDark} t={t} />
+
+                {result.fitType === 'transition' && result.transitionProbability && (
+                  <TransitionProbabilityCard
+                    probability={result.transitionProbability}
+                    fitDesignation={result.fitDesignation}
+                    unit={unit}
+                    isDark={isDark}
+                    t={t}
+                  />
+                )}
 
                 {/* Hole & Shaft Detailed Limit Tables */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
