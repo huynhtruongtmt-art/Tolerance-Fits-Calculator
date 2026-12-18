@@ -30,6 +30,7 @@ export interface Translations {
     fitSystem: string;
     holeBasis: string;
     shaftBasis: string;
+    customBasis: string;
     holeClass: string;
     shaftClass: string;
     letter: string;
@@ -217,6 +218,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       fitSystem: 'Fit System',
       holeBasis: 'Hole Basis (H)',
       shaftBasis: 'Shaft Basis (h)',
+      customBasis: 'Custom',
       holeClass: 'Hole Tolerance Zone',
       shaftClass: 'Shaft Tolerance Zone',
       letter: 'Class',
@@ -619,6 +621,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       fitSystem: 'Hệ thống lắp ghép',
       holeBasis: 'Hệ thống Lỗ (H)',
       shaftBasis: 'Hệ thống Trục (h)',
+      customBasis: 'Hỗn hợp',
       holeClass: 'Miền dung sai Lỗ',
       shaftClass: 'Miền dung sai Trục',
       letter: 'Sai lệch cơ bản',

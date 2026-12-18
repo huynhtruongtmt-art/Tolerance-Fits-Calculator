@@ -28,6 +28,7 @@ export const IT_GRADES = [
 
 export type ITGrade = (typeof IT_GRADES)[number];
 export type FitBasis = 'hole' | 'shaft';
+export type FitSystemState = 'hole' | 'shaft' | 'custom';
 export type FitType = 'clearance' | 'transition' | 'interference';
 
 export interface MainStep {
@@ -512,6 +513,19 @@ const HOLE_J_ES: Record<number, ReadonlyArray<number>> = {
   7: [4, 6, 8, 10, 12, 14, 18, 22, 26, 30, 36, 39, 43],
   8: [6, 10, 12, 15, 20, 24, 28, 34, 41, 47, 55, 60, 66],
 };
+
+export function resolveFitSystem(
+  holeLetter: HoleLetter,
+  shaftLetter: ShaftLetter,
+  preferredBasis: FitBasis,
+): FitSystemState {
+  const isH = holeLetter === 'H';
+  const isLowerH = shaftLetter === 'h';
+  if (isH && !isLowerH) return 'hole';
+  if (isLowerH && !isH) return 'shaft';
+  if (isH && isLowerH) return preferredBasis;
+  return 'custom';
+}
 
 export function getMainStep(nominalMm: number): MainStep {
   if (!Number.isFinite(nominalMm) || nominalMm < 1 || nominalMm > 3150) {

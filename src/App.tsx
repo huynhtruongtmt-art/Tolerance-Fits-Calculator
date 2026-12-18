@@ -27,6 +27,7 @@ import {
   HOLE_BASIS_PRESETS,
   HOLE_LETTERS,
   IT_GRADES,
+  resolveFitSystem,
   SHAFT_BASIS_PRESETS,
   SHAFT_LETTERS,
   type FitBasis,
@@ -123,22 +124,46 @@ export function App() {
     return evaluateActualFit(measuredHoleEval.measuredMm, measuredShaftEval.measuredMm);
   }, [measuredHoleEval, measuredShaftEval]);
 
+  const activeFitSystem = resolveFitSystem(holeLetter, shaftLetter, basis);
+
+  const handleHoleLetterChange = (nextHole: HoleLetter) => {
+    setHoleLetter(nextHole);
+    const nextSystem = resolveFitSystem(nextHole, shaftLetter, basis);
+    if (nextSystem === 'hole' || nextSystem === 'shaft') {
+      setBasis(nextSystem);
+    }
+  };
+
+  const handleShaftLetterChange = (nextShaft: ShaftLetter) => {
+    setShaftLetter(nextShaft);
+    const nextSystem = resolveFitSystem(holeLetter, nextShaft, basis);
+    if (nextSystem === 'hole' || nextSystem === 'shaft') {
+      setBasis(nextSystem);
+    }
+  };
+
   const handleBasisToggle = (nextBasis: FitBasis) => {
-    if (nextBasis === basis) return;
+    if (nextBasis === activeFitSystem) return;
     setBasis(nextBasis);
     if (nextBasis === 'shaft') {
-      // Mirror current hole-basis fit cleanly into shaft basis (e.g. H7/g6 -> G7/h6)
-      const upperFromShaft = shaftLetter.toUpperCase() as HoleLetter;
-      if ((HOLE_LETTERS as readonly string[]).includes(upperFromShaft)) {
-        setHoleLetter(upperFromShaft);
+      if (activeFitSystem === 'hole') {
+        // Mirror hole-basis fit cleanly into shaft basis (e.g. H7/g6 -> G7/h6)
+        const upperFromShaft = shaftLetter.toUpperCase() as HoleLetter;
+        if ((HOLE_LETTERS as readonly string[]).includes(upperFromShaft)) {
+          setHoleLetter(upperFromShaft);
+        }
       }
+      // From custom (e.g. K7/g6) or hole basis, set shaft to 'h' (K7/h6)
       setShaftLetter('h');
     } else {
-      // Mirror shaft-basis fit back to hole basis (e.g. G7/h6 -> H7/g6)
-      const lowerFromHole = holeLetter.toLowerCase() as ShaftLetter;
-      if ((SHAFT_LETTERS as readonly string[]).includes(lowerFromHole)) {
-        setShaftLetter(lowerFromHole);
+      if (activeFitSystem === 'shaft') {
+        // Mirror shaft-basis fit back to hole basis (e.g. G7/h6 -> H7/g6)
+        const lowerFromHole = holeLetter.toLowerCase() as ShaftLetter;
+        if ((SHAFT_LETTERS as readonly string[]).includes(lowerFromHole)) {
+          setShaftLetter(lowerFromHole);
+        }
       }
+      // From custom (e.g. K7/g6) or shaft basis, set hole to 'H' (H7/g6)
       setHoleLetter('H');
     }
   };
@@ -179,7 +204,7 @@ export function App() {
     }, 1800);
   };
 
-  const presets = basis === 'hole' ? HOLE_BASIS_PRESETS : SHAFT_BASIS_PRESETS;
+  const presets = activeFitSystem === 'shaft' ? SHAFT_BASIS_PRESETS : HOLE_BASIS_PRESETS;
   const activePresetLabel = `${holeLetter}${holeGrade}/${shaftLetter}${shaftGrade}`;
 
   const fitStyle = {
@@ -370,7 +395,7 @@ export function App() {
                     <select
                       aria-label="Hole tolerance class letter"
                       value={holeLetter}
-                      onChange={(e) => setHoleLetter(e.target.value as HoleLetter)}
+                      onChange={(e) => handleHoleLetterChange(e.target.value as HoleLetter)}
                       className="font-mono-tech rounded-lg border border-sky-300 dark:border-sky-500/45 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/50"
                     >
                       {HOLE_LETTERS.map((l) => (
@@ -415,7 +440,7 @@ export function App() {
                     <select
                       aria-label="Shaft tolerance class letter"
                       value={shaftLetter}
-                      onChange={(e) => setShaftLetter(e.target.value as ShaftLetter)}
+                      onChange={(e) => handleShaftLetterChange(e.target.value as ShaftLetter)}
                       className="font-mono-tech rounded-lg border border-orange-300 dark:border-orange-500/45 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
                     >
                       {SHAFT_LETTERS.map((l) => (
@@ -453,16 +478,27 @@ export function App() {
                 {/* Basis System + Unit Controls */}
                 <div className="md:col-span-3 space-y-2">
                   <div>
-                    <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                      <ArrowLeftRight className="w-3 h-3" />
-                      {t.controls.fitSystem}
-                    </span>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <ArrowLeftRight className="w-3 h-3" />
+                        {t.controls.fitSystem}
+                      </span>
+                      {activeFitSystem === 'custom' && (
+                        <span
+                          data-testid="custom-basis-badge"
+                          className="font-mono-tech text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/90 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300/70 dark:border-slate-700"
+                        >
+                          {t.controls.customBasis}
+                        </span>
+                      )}
+                    </div>
                     <div className="grid grid-cols-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-[#0b1018] p-0.5">
                       <button
                         type="button"
+                        aria-pressed={activeFitSystem === 'hole'}
                         onClick={() => handleBasisToggle('hole')}
                         className={`py-1.5 px-2 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
-                          basis === 'hole'
+                          activeFitSystem === 'hole'
                             ? 'bg-sky-600 text-white shadow-xs'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                         }`}
@@ -471,9 +507,10 @@ export function App() {
                       </button>
                       <button
                         type="button"
+                        aria-pressed={activeFitSystem === 'shaft'}
                         onClick={() => handleBasisToggle('shaft')}
                         className={`py-1.5 px-2 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
-                          basis === 'shaft'
+                          activeFitSystem === 'shaft'
                             ? 'bg-orange-600 text-white shadow-xs'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                         }`}

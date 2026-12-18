@@ -11,6 +11,7 @@ import {
   getStandardToleranceUm,
   HOLE_LETTERS,
   normalCdf,
+  resolveFitSystem,
   SHAFT_LETTERS,
 } from './iso286Engine';
 import {
@@ -344,5 +345,14 @@ describe('Assembly Tier & IT-Grade Manufacturing Feasibility', () => {
     expect(c12.tightestGrade).toBe(12);
     expect(c12.machiningTier).toBe('rough');
     expect(c12.showPrecisionWarning).toBe(false);
+  });
+
+  it('Resolves Fit System state accurately from Hole and Shaft letters', () => {
+    expect(resolveFitSystem('H', 'g', 'shaft')).toBe('hole');
+    expect(resolveFitSystem('K', 'h', 'hole')).toBe('shaft');
+    expect(resolveFitSystem('H', 'h', 'hole')).toBe('hole');
+    expect(resolveFitSystem('H', 'h', 'shaft')).toBe('shaft');
+    expect(resolveFitSystem('K', 'g', 'hole')).toBe('custom');
+    expect(resolveFitSystem('K', 'g', 'shaft')).toBe('custom');
   });
 });
