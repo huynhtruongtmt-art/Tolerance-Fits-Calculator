@@ -48,7 +48,8 @@ function niceStep(range: number, targetTicks: number): number {
   return step * pow10;
 }
 
-interface DimensionArrowProps {
+interface DimensionArrowSpec {
+  id: string;
   x: number;
   y1: number;
   y2: number;
@@ -61,18 +62,33 @@ interface DimensionArrowProps {
   isZero?: boolean;
 }
 
-const DimensionArrow: React.FC<DimensionArrowProps> = ({
-  x,
-  y1,
-  y2,
-  fromX1,
-  fromX2,
-  label,
-  valueText,
-  color,
-  bgColor,
-  isZero = false,
-}) => {
+const DimensionExtensionLines: React.FC<{ spec: DimensionArrowSpec }> = ({ spec }) => (
+  <g>
+    <line
+      x1={spec.fromX1}
+      y1={spec.y1}
+      x2={spec.x + 6}
+      y2={spec.y1}
+      stroke={spec.color}
+      strokeWidth={1}
+      strokeDasharray="3 3"
+      opacity={0.55}
+    />
+    <line
+      x1={spec.fromX2}
+      y1={spec.y2}
+      x2={spec.x + 6}
+      y2={spec.y2}
+      stroke={spec.color}
+      strokeWidth={1}
+      strokeDasharray="3 3"
+      opacity={0.55}
+    />
+  </g>
+);
+
+const DimensionArrowBody: React.FC<{ spec: DimensionArrowSpec }> = ({ spec }) => {
+  const { x, y1, y2, label, valueText, color, bgColor, isZero = false } = spec;
   const top = Math.min(y1, y2);
   const bottom = Math.max(y1, y2);
   const span = bottom - top;
@@ -81,28 +97,6 @@ const DimensionArrow: React.FC<DimensionArrowProps> = ({
 
   return (
     <g>
-      {/* Dashed extension lines from zone edges */}
-      <line
-        x1={fromX1}
-        y1={y1}
-        x2={x + 6}
-        y2={y1}
-        stroke={color}
-        strokeWidth={1}
-        strokeDasharray="3 3"
-        opacity={0.55}
-      />
-      <line
-        x1={fromX2}
-        y1={y2}
-        x2={x + 6}
-        y2={y2}
-        stroke={color}
-        strokeWidth={1}
-        strokeDasharray="3 3"
-        opacity={0.55}
-      />
-
       {isZero || span < 2 ? (
         <>
           <circle cx={x} cy={midY} r={3.5} fill={color} />
@@ -159,6 +153,60 @@ const DimensionArrow: React.FC<DimensionArrowProps> = ({
           {valueText}
         </text>
       </g>
+    </g>
+  );
+};
+
+interface EdgeLabelProps {
+  tickX1: number;
+  tickX2: number;
+  edgeY: number;
+  labelX: number;
+  labelY: number;
+  anchor: 'start' | 'end';
+  text: string;
+  strokeColor: string;
+  textColor: string;
+  bgColor: string;
+}
+
+const EdgeLabelCallout: React.FC<EdgeLabelProps> = ({
+  tickX1,
+  tickX2,
+  edgeY,
+  labelX,
+  labelY,
+  anchor,
+  text,
+  strokeColor,
+  textColor,
+  bgColor,
+}) => {
+  // Tight opaque pill behind monospace text so grid/zero/dashed lines break cleanly around every glyph
+  const pillW = Math.max(36, text.length * 6.3 + 8);
+  const pillH = 14;
+  const pillX = anchor === 'end' ? labelX - pillW + 4 : labelX - 4;
+  const pillY = labelY - 10;
+
+  return (
+    <g>
+      <line x1={tickX1} y1={edgeY} x2={tickX2} y2={edgeY} stroke={strokeColor} strokeWidth={1.25} />
+      <rect x={pillX} y={pillY} width={pillW} height={pillH} rx={3} fill={bgColor} />
+      <text
+        x={labelX}
+        y={labelY}
+        textAnchor={anchor}
+        fontSize={10}
+        fontWeight={600}
+        fill={textColor}
+        stroke={bgColor}
+        strokeWidth={6}
+        paintOrder="stroke"
+        strokeLinejoin="round"
+        className="font-mono-tech"
+      >
+        {text}
+      </text>
     </g>
   );
 };
@@ -275,6 +323,93 @@ export const ToleranceZoneChart: React.FC<ToleranceZoneChartProps> = ({
   const shaftEiLabelY = shaftLabelTight ? yEi + 11 : yEi + 3;
 
   const unitSuffix = unit === 'mm' ? 'mm' : 'µm';
+
+  const arrowSpecs: DimensionArrowSpec[] =
+    fitType === 'clearance'
+      ? [
+          {
+            id: 'smax',
+            x: 505,
+            y1: yES,
+            y2: yEi,
+            fromX1: holeX + barW,
+            fromX2: shaftX + barW,
+            label: 'Smax',
+            valueText: `+${formatMag(result.clearanceMaxUm ?? 0, unit)}`,
+            color: colors.clearance,
+            bgColor: colors.pillBg,
+          },
+          {
+            id: 'smin',
+            x: 590,
+            y1: yEI,
+            y2: yEs,
+            fromX1: holeX + barW,
+            fromX2: shaftX + barW,
+            label: 'Smin',
+            valueText:
+              (result.clearanceMinUm ?? 0) === 0
+                ? `0 ${unitSuffix}`
+                : `+${formatMag(result.clearanceMinUm ?? 0, unit)}`,
+            color: colors.clearance,
+            bgColor: colors.pillBg,
+            isZero: (result.clearanceMinUm ?? 0) === 0,
+          },
+        ]
+      : fitType === 'interference'
+        ? [
+            {
+              id: 'nmax',
+              x: 505,
+              y1: yEs,
+              y2: yEI,
+              fromX1: shaftX + barW,
+              fromX2: holeX + barW,
+              label: 'Nmax',
+              valueText: formatMag(result.interferenceMaxUm ?? 0, unit),
+              color: colors.interference,
+              bgColor: colors.pillBg,
+            },
+            {
+              id: 'nmin',
+              x: 590,
+              y1: yEi,
+              y2: yES,
+              fromX1: shaftX + barW,
+              fromX2: holeX + barW,
+              label: 'Nmin',
+              valueText: formatMag(result.interferenceMinUm ?? 0, unit),
+              color: colors.interference,
+              bgColor: colors.pillBg,
+              isZero: (result.interferenceMinUm ?? 0) === 0,
+            },
+          ]
+        : [
+            {
+              id: 'smax',
+              x: 505,
+              y1: yES,
+              y2: yEi,
+              fromX1: holeX + barW,
+              fromX2: shaftX + barW,
+              label: 'Smax',
+              valueText: `+${formatMag(result.clearanceMaxUm ?? 0, unit)}`,
+              color: colors.clearance,
+              bgColor: colors.pillBg,
+            },
+            {
+              id: 'nmax',
+              x: 590,
+              y1: yEs,
+              y2: yEI,
+              fromX1: shaftX + barW,
+              fromX2: holeX + barW,
+              label: 'Nmax',
+              valueText: formatMag(result.interferenceMaxUm ?? 0, unit),
+              color: colors.interference,
+              bgColor: colors.pillBg,
+            },
+          ];
 
   const renderMeasuredMarker = (
     evaluation: MeasuredEvaluation,
@@ -539,8 +674,16 @@ export const ToleranceZoneChart: React.FC<ToleranceZoneChartProps> = ({
             {t.chart.zeroLine} = Ø{result.nominalMm} mm · {result.mainStep.label}
           </text>
 
-          {/* HOLE TOLERANCE BLOCK (BLUE) */}
-          <g>
+          {/* LAYER 2 (BOTTOM): DASHED EXTENSION LINES FOR FIT ARROWS */}
+          <g data-layer="extension-lines">
+            {arrowSpecs.map((spec) => (
+              <DimensionExtensionLines key={`ext-${spec.id}`} spec={spec} />
+            ))}
+          </g>
+
+          {/* LAYER 3: HOLE & SHAFT TOLERANCE BLOCKS */}
+          <g data-layer="tolerance-zones">
+            {/* HOLE TOLERANCE BLOCK (BLUE) */}
             <rect
               x={holeX}
               y={yES}
@@ -563,71 +706,20 @@ export const ToleranceZoneChart: React.FC<ToleranceZoneChartProps> = ({
             {holeBarH >= 24 &&
               (!measuredHole ||
                 Math.abs(scale.toY(measuredHole.deviationFromNominalUm) - (yES + yEI) / 2) > 28) && (
-              <text
-                x={holeX + barW / 2}
-                y={(yES + yEI) / 2 + 4}
-                textAnchor="middle"
-                fontSize={12}
-                fontWeight={700}
-                fill={colors.holeText}
-                className="font-mono-tech"
-              >
-                {hole.designation}
-              </text>
-            )}
-            {/* ES Edge Annotation (Left side of Hole) */}
-            <line
-              x1={holeX - 8}
-              y1={yES}
-              x2={holeX}
-              y2={yES}
-              stroke={colors.holeStroke}
-              strokeWidth={1.25}
-            />
-            <text
-              x={holeX - 11}
-              y={holeEsLabelY}
-              textAnchor="end"
-              fontSize={10}
-              fontWeight={600}
-              fill={colors.holeText}
-              stroke={colors.bg}
-              strokeWidth={4}
-              paintOrder="stroke"
-              strokeLinejoin="round"
-              className="font-mono-tech"
-            >
-              ES {formatVal(hole.upperUm, unit)}
-            </text>
+                <text
+                  x={holeX + barW / 2}
+                  y={(yES + yEI) / 2 + 4}
+                  textAnchor="middle"
+                  fontSize={12}
+                  fontWeight={700}
+                  fill={colors.holeText}
+                  className="font-mono-tech"
+                >
+                  {hole.designation}
+                </text>
+              )}
 
-            {/* EI Edge Annotation (Left side of Hole) */}
-            <line
-              x1={holeX - 8}
-              y1={yEI}
-              x2={holeX}
-              y2={yEI}
-              stroke={colors.holeStroke}
-              strokeWidth={1.25}
-            />
-            <text
-              x={holeX - 11}
-              y={holeEiLabelY}
-              textAnchor="end"
-              fontSize={10}
-              fontWeight={600}
-              fill={colors.holeText}
-              stroke={colors.bg}
-              strokeWidth={4}
-              paintOrder="stroke"
-              strokeLinejoin="round"
-              className="font-mono-tech"
-            >
-              EI {formatVal(hole.lowerUm, unit)}
-            </text>
-          </g>
-
-          {/* SHAFT TOLERANCE BLOCK (ORANGE) */}
-          <g>
+            {/* SHAFT TOLERANCE BLOCK (ORANGE) */}
             <rect
               x={shaftX}
               y={yEs}
@@ -649,162 +741,86 @@ export const ToleranceZoneChart: React.FC<ToleranceZoneChartProps> = ({
             {shaftBarH >= 24 &&
               (!measuredShaft ||
                 Math.abs(scale.toY(measuredShaft.deviationFromNominalUm) - (yEs + yEi) / 2) > 28) && (
-              <text
-                x={shaftX + barW / 2}
-                y={(yEs + yEi) / 2 + 4}
-                textAnchor="middle"
-                fontSize={12}
-                fontWeight={700}
-                fill={colors.shaftText}
-                className="font-mono-tech"
-              >
-                {shaft.designation}
-              </text>
-            )}
-
-            {/* es Edge Annotation (Right side of Shaft) */}
-            <line
-              x1={shaftX + barW}
-              y1={yEs}
-              x2={shaftX + barW + 8}
-              y2={yEs}
-              stroke={colors.shaftStroke}
-              strokeWidth={1.25}
-            />
-            <text
-              x={shaftX + barW + 11}
-              y={shaftEsLabelY}
-              textAnchor="start"
-              fontSize={10}
-              fontWeight={600}
-              fill={colors.shaftText}
-              stroke={colors.bg}
-              strokeWidth={4}
-              paintOrder="stroke"
-              strokeLinejoin="round"
-              className="font-mono-tech"
-            >
-              es {formatVal(shaft.upperUm, unit)}
-            </text>
-
-            {/* ei Edge Annotation (Right side of Shaft) */}
-            <line
-              x1={shaftX + barW}
-              y1={yEi}
-              x2={shaftX + barW + 8}
-              y2={yEi}
-              stroke={colors.shaftStroke}
-              strokeWidth={1.25}
-            />
-            <text
-              x={shaftX + barW + 11}
-              y={shaftEiLabelY}
-              textAnchor="start"
-              fontSize={10}
-              fontWeight={600}
-              fill={colors.shaftText}
-              stroke={colors.bg}
-              strokeWidth={4}
-              paintOrder="stroke"
-              strokeLinejoin="round"
-              className="font-mono-tech"
-            >
-              ei {formatVal(shaft.lowerUm, unit)}
-            </text>
+                <text
+                  x={shaftX + barW / 2}
+                  y={(yEs + yEi) / 2 + 4}
+                  textAnchor="middle"
+                  fontSize={12}
+                  fontWeight={700}
+                  fill={colors.shaftText}
+                  className="font-mono-tech"
+                >
+                  {shaft.designation}
+                </text>
+              )}
           </g>
 
-          {/* FIT DIMENSION ARROWS (Smax / Smin or Nmax / Nmin) */}
-          {fitType === 'clearance' && (
-            <>
-              <DimensionArrow
-                x={505}
-                y1={yES}
-                y2={yEi}
-                fromX1={holeX + barW}
-                fromX2={shaftX + barW}
-                label="Smax"
-                valueText={`+${formatMag(result.clearanceMaxUm ?? 0, unit)}`}
-                color={colors.clearance}
-                bgColor={colors.pillBg}
-              />
-              <DimensionArrow
-                x={590}
-                y1={yEI}
-                y2={yEs}
-                fromX1={holeX + barW}
-                fromX2={shaftX + barW}
-                label="Smin"
-                valueText={
-                  (result.clearanceMinUm ?? 0) === 0
-                    ? `0 ${unitSuffix}`
-                    : `+${formatMag(result.clearanceMinUm ?? 0, unit)}`
-                }
-                color={colors.clearance}
-                bgColor={colors.pillBg}
-                isZero={(result.clearanceMinUm ?? 0) === 0}
-              />
-            </>
-          )}
+          {/* LAYER 4: VERTICAL DIMENSION ARROWS & PILLS */}
+          <g data-layer="dimension-arrows">
+            {arrowSpecs.map((spec) => (
+              <DimensionArrowBody key={`arr-${spec.id}`} spec={spec} />
+            ))}
+          </g>
 
-          {fitType === 'interference' && (
-            <>
-              <DimensionArrow
-                x={505}
-                y1={yEs}
-                y2={yEI}
-                fromX1={shaftX + barW}
-                fromX2={holeX + barW}
-                label="Nmax"
-                valueText={formatMag(result.interferenceMaxUm ?? 0, unit)}
-                color={colors.interference}
-                bgColor={colors.pillBg}
-              />
-              <DimensionArrow
-                x={590}
-                y1={yEi}
-                y2={yES}
-                fromX1={shaftX + barW}
-                fromX2={holeX + barW}
-                label="Nmin"
-                valueText={formatMag(result.interferenceMinUm ?? 0, unit)}
-                color={colors.interference}
-                bgColor={colors.pillBg}
-                isZero={(result.interferenceMinUm ?? 0) === 0}
-              />
-            </>
-          )}
+          {/* LAYER 5: LIVE MEASURED PART MARKERS (Go / No-Go) */}
+          <g data-layer="measured-markers">
+            {measuredHole &&
+              renderMeasuredMarker(measuredHole, holeX, t.chart.measuredHoleMarker)}
+            {measuredShaft &&
+              renderMeasuredMarker(measuredShaft, shaftX, t.chart.measuredShaftMarker)}
+          </g>
 
-          {fitType === 'transition' && (
-            <>
-              <DimensionArrow
-                x={505}
-                y1={yES}
-                y2={yEi}
-                fromX1={holeX + barW}
-                fromX2={shaftX + barW}
-                label="Smax"
-                valueText={`+${formatMag(result.clearanceMaxUm ?? 0, unit)}`}
-                color={colors.clearance}
-                bgColor={colors.pillBg}
-              />
-              <DimensionArrow
-                x={590}
-                y1={yEs}
-                y2={yEI}
-                fromX1={shaftX + barW}
-                fromX2={holeX + barW}
-                label="Nmax"
-                valueText={formatMag(result.interferenceMaxUm ?? 0, unit)}
-                color={colors.interference}
-                bgColor={colors.pillBg}
-              />
-            </>
-          )}
-          {/* LIVE MEASURED PART MARKERS (Go / No-Go) */}
-          {measuredHole &&
-            renderMeasuredMarker(measuredHole, holeX, t.chart.measuredHoleMarker)}
-          {measuredShaft &&
-            renderMeasuredMarker(measuredShaft, shaftX, t.chart.measuredShaftMarker)}
+          {/* LAYER 6 (TOP): ES / EI / es / ei EDGE LABELS WITH OPAQUE BACKGROUND HALOS */}
+          <g data-layer="edge-labels">
+            <EdgeLabelCallout
+              tickX1={holeX - 8}
+              tickX2={holeX}
+              edgeY={yES}
+              labelX={holeX - 11}
+              labelY={holeEsLabelY}
+              anchor="end"
+              text={`ES ${formatVal(hole.upperUm, unit)}`}
+              strokeColor={colors.holeStroke}
+              textColor={colors.holeText}
+              bgColor={colors.bg}
+            />
+            <EdgeLabelCallout
+              tickX1={holeX - 8}
+              tickX2={holeX}
+              edgeY={yEI}
+              labelX={holeX - 11}
+              labelY={holeEiLabelY}
+              anchor="end"
+              text={`EI ${formatVal(hole.lowerUm, unit)}`}
+              strokeColor={colors.holeStroke}
+              textColor={colors.holeText}
+              bgColor={colors.bg}
+            />
+            <EdgeLabelCallout
+              tickX1={shaftX + barW}
+              tickX2={shaftX + barW + 8}
+              edgeY={yEs}
+              labelX={shaftX + barW + 11}
+              labelY={shaftEsLabelY}
+              anchor="start"
+              text={`es ${formatVal(shaft.upperUm, unit)}`}
+              strokeColor={colors.shaftStroke}
+              textColor={colors.shaftText}
+              bgColor={colors.bg}
+            />
+            <EdgeLabelCallout
+              tickX1={shaftX + barW}
+              tickX2={shaftX + barW + 8}
+              edgeY={yEi}
+              labelX={shaftX + barW + 11}
+              labelY={shaftEiLabelY}
+              anchor="start"
+              text={`ei ${formatVal(shaft.lowerUm, unit)}`}
+              strokeColor={colors.shaftStroke}
+              textColor={colors.shaftText}
+              bgColor={colors.bg}
+            />
+          </g>
         </svg>
       </div>
     </div>
