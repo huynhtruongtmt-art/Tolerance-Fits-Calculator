@@ -304,3 +304,45 @@ describe('Measured Part Go / No-Go Checker', () => {
     expect(actualInterf!.actualClearanceMm).toBe(-0.013);
   });
 });
+
+describe('Assembly Tier & IT-Grade Manufacturing Feasibility', () => {
+  it('Classifies assembly tiers and heavy shrink threshold (Nmax > 0.001 * D) accurately', () => {
+    expect(calculateFit(50, 'H', 11, 'c', 11).manufacturingGuidance.assemblyTier).toBe('hand');
+    expect(calculateFit(50, 'H', 7, 'g', 6).manufacturingGuidance.assemblyTier).toBe('hand');
+    expect(calculateFit(50, 'H', 7, 'k', 6).manufacturingGuidance.assemblyTier).toBe('mallet');
+
+    // Ø50 H7/p6: Nmax = 42 µm <= 50 µm (0.001 * 50 mm) -> Hydraulic Press
+    const p6 = calculateFit(50, 'H', 7, 'p', 6).manufacturingGuidance;
+    expect(p6.assemblyTier).toBe('press');
+    expect(p6.isHeavyShrink).toBe(false);
+
+    // Ø50 H7/s6: Nmax = 59 µm > 50 µm (0.001 * 50 mm) -> Heavy Shrink Fit
+    const s6 = calculateFit(50, 'H', 7, 's', 6).manufacturingGuidance;
+    expect(s6.assemblyTier).toBe('shrink');
+    expect(s6.isHeavyShrink).toBe(true);
+  });
+
+  it('Maps tightest IT grade to machining process and beginner precision warning', () => {
+    const g6 = calculateFit(50, 'H', 7, 'g', 6).manufacturingGuidance;
+    expect(g6.tightestGrade).toBe(6);
+    expect(g6.drivingElement).toBe('shaft');
+    expect(g6.machiningTier).toBe('grinding');
+    expect(g6.showPrecisionWarning).toBe(true);
+
+    const f7 = calculateFit(50, 'H', 8, 'f', 7).manufacturingGuidance;
+    expect(f7.tightestGrade).toBe(7);
+    expect(f7.machiningTier).toBe('fine_cnc');
+    expect(f7.showPrecisionWarning).toBe(false);
+
+    const c11 = calculateFit(50, 'H', 11, 'c', 11).manufacturingGuidance;
+    expect(c11.tightestGrade).toBe(11);
+    expect(c11.drivingElement).toBe('both');
+    expect(c11.machiningTier).toBe('standard');
+    expect(c11.showPrecisionWarning).toBe(false);
+
+    const c12 = calculateFit(50, 'H', 12, 'c', 12).manufacturingGuidance;
+    expect(c12.tightestGrade).toBe(12);
+    expect(c12.machiningTier).toBe('rough');
+    expect(c12.showPrecisionWarning).toBe(false);
+  });
+});

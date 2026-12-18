@@ -113,6 +113,18 @@ export interface ActualFitEvaluation {
   kind: 'clearance' | 'interference' | 'zero';
 }
 
+export type AssemblyTier = 'hand' | 'mallet' | 'press' | 'shrink';
+export type MachiningTier = 'ultra_precision' | 'grinding' | 'fine_cnc' | 'standard' | 'rough';
+
+export interface ManufacturingGuidance {
+  assemblyTier: AssemblyTier;
+  isHeavyShrink: boolean;
+  tightestGrade: ITGrade;
+  drivingElement: 'hole' | 'shaft' | 'both';
+  machiningTier: MachiningTier;
+  showPrecisionWarning: boolean;
+}
+
 export interface FitCalculationResult {
   nominalMm: number;
   mainStep: MainStep;
@@ -132,6 +144,8 @@ export interface FitCalculationResult {
   fitToleranceUm: number;
   /** 6σ statistical analysis (populated only for Transition Fits where Smax > 0 and Nmax > 0) */
   transitionProbability: TransitionProbabilityResult | null;
+  /** Assembly tier (hand/mallet/press/shrink) and IT-grade machining capability guidance */
+  manufacturingGuidance: ManufacturingGuidance;
   fitDesignation: string; // e.g. "Ø50 H7/g6"
   holeCalloutMm: string; // e.g. "Ø50 H7 (+0.025 / 0)"
   shaftCalloutMm: string; // e.g. "Ø50 g6 (-0.009 / -0.025)"
@@ -1018,6 +1032,14 @@ export function calculateFit(
       ? calculateTransitionProbability(clearanceMaxUm, interferenceMaxUm, hole.itUm, shaft.itUm)
       : null;
 
+  const manufacturingGuidance = computeManufacturingGuidance(
+    nominalMm,
+    hole,
+    shaft,
+    fitType,
+    interferenceMaxUm,
+  );
+
   return {
     nominalMm,
     mainStep,
@@ -1032,12 +1054,66 @@ export function calculateFit(
     interferenceMinUm,
     fitToleranceUm,
     transitionProbability,
+    manufacturingGuidance,
     fitDesignation: `Ø${nomLabel} ${hole.designation}/${shaft.designation}`,
     holeCalloutMm,
     shaftCalloutMm,
     holeCalloutUm,
     shaftCalloutUm,
     workshopNoteKey: classifyWorkshopNote(hole, shaft, fitType),
+  };
+}
+
+/**
+ * Determine assembly tier (Hand / Mallet / Hydraulic Press / Shrink Fit) and
+ * IT-grade machining process capability based on the tightest grade and interference ratio.
+ */
+export function computeManufacturingGuidance(
+  nominalMm: number,
+  hole: ElementTolerance,
+  shaft: ElementTolerance,
+  fitType: FitType,
+  interferenceMaxUm: number | null,
+): ManufacturingGuidance {
+  // Heavy interference threshold: Nmax (mm) > 0.001 * D (mm)  <=>  Nmax (µm) > D (mm)
+  const isHeavyShrink =
+    fitType === 'interference' &&
+    interferenceMaxUm !== null &&
+    interferenceMaxUm / 1000 > 0.001 * nominalMm;
+
+  let assemblyTier: AssemblyTier;
+  if (fitType === 'clearance') {
+    assemblyTier = 'hand';
+  } else if (fitType === 'transition') {
+    assemblyTier = 'mallet';
+  } else {
+    assemblyTier = isHeavyShrink ? 'shrink' : 'press';
+  }
+
+  const tightestGrade = (Math.min(hole.grade, shaft.grade) as ITGrade);
+  const drivingElement: 'hole' | 'shaft' | 'both' =
+    hole.grade < shaft.grade ? 'hole' : shaft.grade < hole.grade ? 'shaft' : 'both';
+
+  let machiningTier: MachiningTier;
+  if (tightestGrade <= 4) {
+    machiningTier = 'ultra_precision';
+  } else if (tightestGrade <= 6) {
+    machiningTier = 'grinding';
+  } else if (tightestGrade <= 8) {
+    machiningTier = 'fine_cnc';
+  } else if (tightestGrade <= 11) {
+    machiningTier = 'standard';
+  } else {
+    machiningTier = 'rough';
+  }
+
+  return {
+    assemblyTier,
+    isHeavyShrink,
+    tightestGrade,
+    drivingElement,
+    machiningTier,
+    showPrecisionWarning: tightestGrade <= 6,
   };
 }
 

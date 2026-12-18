@@ -1,4 +1,4 @@
-import type { FitType, WorkshopNoteKey } from '../utils/iso286Engine';
+import type { AssemblyTier, FitType, MachiningTier, WorkshopNoteKey } from '../utils/iso286Engine';
 import type { Iso2768Class } from '../utils/iso2768Engine';
 
 export type Language = 'en' | 'vi';
@@ -76,6 +76,12 @@ export interface Translations {
     workshopNotesTitle: string;
     typicalApplications: string;
     assemblyMethod: string;
+    assemblyBadges: Record<AssemblyTier, string>;
+    shrinkFitAdvisory: string;
+    manufacturingTitle: string;
+    tightestGradeLabel: string;
+    machiningProcesses: Record<MachiningTier, { range: string; process: string }>;
+    precisionWarningBadge: string;
     standardNoteTitle: string;
     warnings: Record<string, string>;
   };
@@ -273,6 +279,39 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       workshopNotesTitle: 'Engineering & Workshop Notes',
       typicalApplications: 'Typical Applications',
       assemblyMethod: 'Assembly Method',
+      assemblyBadges: {
+        hand: 'Hand Assembly',
+        mallet: 'Mallet / Puller',
+        press: 'Hydraulic Press',
+        shrink: 'Shrink Fit',
+      },
+      shrinkFitAdvisory:
+        'Heavy interference (Nmax > 0.001·D): use thermal shrink fitting — heat the hole (hub) or cool the shaft (dry ice / liquid N₂) to prevent scoring and excessive press force.',
+      manufacturingTitle: 'Manufacturing Capability & Feasibility',
+      tightestGradeLabel: 'Tightest Grade',
+      machiningProcesses: {
+        ultra_precision: {
+          range: 'IT1 – IT4',
+          process: 'Ultra-precision lapping, jig grinding, or gauge-grade finishing',
+        },
+        grinding: {
+          range: 'IT5 – IT6',
+          process: 'Precision grinding, honing, or lapping',
+        },
+        fine_cnc: {
+          range: 'IT7 – IT8',
+          process: 'Fine turning, reaming, or CNC boring',
+        },
+        standard: {
+          range: 'IT9 – IT11',
+          process: 'Standard turning, milling, or drilling',
+        },
+        rough: {
+          range: 'IT12+',
+          process: 'Rough machining, casting, or standard 3D printing',
+        },
+      },
+      precisionWarningBadge: 'Cannot be achieved with standard drilling or 3D printing',
       standardNoteTitle: 'Standard Coverage Note',
       warnings: {
         non_standard_grade_above_500:
@@ -642,6 +681,39 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       workshopNotesTitle: 'Ghi chú Kỹ thuật & Xưởng gia công',
       typicalApplications: 'Ứng dụng điển hình',
       assemblyMethod: 'Phương pháp lắp ráp',
+      assemblyBadges: {
+        hand: 'Lắp bằng tay',
+        mallet: 'Búa mềm / Cảo',
+        press: 'Máy ép thủy lực',
+        shrink: 'Lắp co nhiệt',
+      },
+      shrinkFitAdvisory:
+        'Độ dôi lớn (Nmax > 0.001·D): nên áp dụng lắp co nhiệt — gia nhiệt lỗ (moay-ơ) hoặc làm lạnh trục (đá khô / nitơ lỏng) để tránh xước bề mặt và quá tải lực ép.',
+      manufacturingTitle: 'Khả năng gia công',
+      tightestGradeLabel: 'Cấp chặt nhất',
+      machiningProcesses: {
+        ultra_precision: {
+          range: 'IT1 – IT4',
+          process: 'Mài nghiền siêu tinh, mài tọa độ hoặc gia công dưỡng chuẩn',
+        },
+        grinding: {
+          range: 'IT5 – IT6',
+          process: 'Mài tinh, mài khôn hoặc mài nghiền',
+        },
+        fine_cnc: {
+          range: 'IT7 – IT8',
+          process: 'Tiện tinh, doa hoặc khoét CNC',
+        },
+        standard: {
+          range: 'IT9 – IT11',
+          process: 'Tiện, phay hoặc khoan thông thường',
+        },
+        rough: {
+          range: 'IT12+',
+          process: 'Gia công thô, đúc hoặc in 3D tiêu chuẩn',
+        },
+      },
+      precisionWarningBadge: 'Không đạt được bằng khoan thường hay in 3D',
       standardNoteTitle: 'Lưu ý phạm vi tiêu chuẩn',
       warnings: {
         non_standard_grade_above_500:

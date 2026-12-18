@@ -11,6 +11,11 @@ import {
   Languages,
   ArrowLeftRight,
   Compass,
+  Hand,
+  Hammer,
+  ArrowDownToLine,
+  Flame,
+  Cog,
 } from 'lucide-react';
 import {
   calculateFit,
@@ -875,10 +880,12 @@ export function App() {
                     </h3>
                   </div>
 
-                  <div className="rounded-lg bg-slate-50 dark:bg-[#0d131c] border border-slate-200/80 dark:border-slate-800 p-3.5 space-y-2.5">
+                  <div className="rounded-lg bg-slate-50 dark:bg-[#0d131c] border border-slate-200/80 dark:border-slate-800 p-3.5 space-y-3">
                     <div className={`text-sm font-bold ${fitStyle.accent}`}>
                       {workshopNote.title}
                     </div>
+
+                    {/* Typical Applications */}
                     <div>
                       <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5">
                         {t.results.typicalApplications}
@@ -887,13 +894,87 @@ export function App() {
                         {workshopNote.application}
                       </p>
                     </div>
-                    <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800">
-                      <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5">
-                        {t.results.assemblyMethod}
-                      </span>
+
+                    {/* Upgraded Assembly Method (single non-duplicated section) */}
+                    <div className="pt-2.5 border-t border-slate-200/70 dark:border-slate-800 space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          {t.results.assemblyMethod}
+                        </span>
+                        {(() => {
+                          const tier = result.manufacturingGuidance.assemblyTier;
+                          const badgeMap = {
+                            hand: {
+                              icon: <Hand className="w-3 h-3 shrink-0" />,
+                              cls: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+                            },
+                            mallet: {
+                              icon: <Hammer className="w-3 h-3 shrink-0" />,
+                              cls: 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30',
+                            },
+                            press: {
+                              icon: <ArrowDownToLine className="w-3 h-3 shrink-0" />,
+                              cls: 'bg-orange-500/12 text-orange-700 dark:text-orange-300 border-orange-500/30',
+                            },
+                            shrink: {
+                              icon: <Flame className="w-3 h-3 shrink-0" />,
+                              cls: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35',
+                            },
+                          }[tier];
+                          return (
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${badgeMap.cls}`}
+                            >
+                              {badgeMap.icon}
+                              {t.results.assemblyBadges[tier]}
+                            </span>
+                          );
+                        })()}
+                      </div>
                       <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                         {workshopNote.assembly}
                       </p>
+                      {result.manufacturingGuidance.isHeavyShrink && (
+                        <div className="flex items-start gap-1.5 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-[11px] leading-relaxed text-rose-700 dark:text-rose-300">
+                          <Flame className="w-3.5 h-3.5 shrink-0 mt-0.5 text-rose-500" />
+                          <span>{t.results.shrinkFitAdvisory}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Manufacturing Capability & Feasibility */}
+                    <div className="pt-2.5 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          <Cog className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                          {t.results.manufacturingTitle}
+                        </span>
+                        <span className="font-mono-tech text-[10.5px] font-bold px-2 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300/60 dark:border-slate-700">
+                          {t.results.tightestGradeLabel}: IT{result.manufacturingGuidance.tightestGrade} (
+                          {result.manufacturingGuidance.drivingElement === 'hole'
+                            ? result.hole.designation
+                            : result.manufacturingGuidance.drivingElement === 'shaft'
+                              ? result.shaft.designation
+                              : `${result.hole.designation}/${result.shaft.designation}`}
+                          )
+                        </span>
+                      </div>
+
+                      <div className="rounded-md border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#111722] px-3 py-2 flex items-start gap-2">
+                        <span className="font-mono-tech text-[10.5px] font-bold px-1.5 py-0.5 rounded bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/30 shrink-0 mt-0.5">
+                          {t.results.machiningProcesses[result.manufacturingGuidance.machiningTier].range}
+                        </span>
+                        <p className="text-xs leading-relaxed font-medium text-slate-800 dark:text-slate-200">
+                          {t.results.machiningProcesses[result.manufacturingGuidance.machiningTier].process}
+                        </p>
+                      </div>
+
+                      {result.manufacturingGuidance.showPrecisionWarning && (
+                        <div className="flex items-start gap-1.5 rounded-md border border-amber-500/35 bg-amber-500/10 px-2.5 py-2 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-500" />
+                          <span>{t.results.precisionWarningBadge}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </section>
