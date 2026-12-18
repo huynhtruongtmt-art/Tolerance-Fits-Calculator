@@ -282,9 +282,11 @@ export const ToleranceZoneChart: React.FC<ToleranceZoneChartProps> = ({
         zeroBadgeBg: '#1e293b',
         zeroBadgeText: '#f8fafc',
         holeFill: 'rgba(14, 165, 233, 0.22)',
+        holeLabelBg: '#0e354d',
         holeStroke: '#38bdf8',
         holeText: '#7dd3fc',
         shaftFill: 'rgba(249, 115, 22, 0.22)',
+        shaftLabelBg: '#41281b',
         shaftStroke: '#fb923c',
         shaftText: '#fdba74',
         clearance: '#34d399',
@@ -300,9 +302,11 @@ export const ToleranceZoneChart: React.FC<ToleranceZoneChartProps> = ({
         zeroBadgeBg: '#0f172a',
         zeroBadgeText: '#ffffff',
         holeFill: 'rgba(2, 132, 199, 0.16)',
+        holeLabelBg: '#d1e7f4',
         holeStroke: '#0284c7',
         holeText: '#0369a1',
         shaftFill: 'rgba(234, 88, 12, 0.16)',
+        shaftLabelBg: '#f6e0d6',
         shaftStroke: '#ea580c',
         shaftText: '#c2410c',
         clearance: '#059669',
@@ -681,7 +685,7 @@ export const ToleranceZoneChart: React.FC<ToleranceZoneChartProps> = ({
             ))}
           </g>
 
-          {/* LAYER 3: HOLE & SHAFT TOLERANCE BLOCKS */}
+          {/* LAYER 3: TRANSLUCENT HOLE & SHAFT TOLERANCE BLOCKS */}
           <g data-layer="tolerance-zones">
             {/* HOLE TOLERANCE BLOCK (BLUE) */}
             <rect
@@ -702,22 +706,6 @@ export const ToleranceZoneChart: React.FC<ToleranceZoneChartProps> = ({
               fill="url(#holeHatch)"
               rx={2}
             />
-            {/* Center label inside hole bar if tall enough and unobstructed by measured marker */}
-            {holeBarH >= 24 &&
-              (!measuredHole ||
-                Math.abs(scale.toY(measuredHole.deviationFromNominalUm) - (yES + yEI) / 2) > 28) && (
-                <text
-                  x={holeX + barW / 2}
-                  y={(yES + yEI) / 2 + 4}
-                  textAnchor="middle"
-                  fontSize={12}
-                  fontWeight={700}
-                  fill={colors.holeText}
-                  className="font-mono-tech"
-                >
-                  {hole.designation}
-                </text>
-              )}
 
             {/* SHAFT TOLERANCE BLOCK (ORANGE) */}
             <rect
@@ -738,21 +726,6 @@ export const ToleranceZoneChart: React.FC<ToleranceZoneChartProps> = ({
               fill="url(#shaftHatch)"
               rx={2}
             />
-            {shaftBarH >= 24 &&
-              (!measuredShaft ||
-                Math.abs(scale.toY(measuredShaft.deviationFromNominalUm) - (yEs + yEi) / 2) > 28) && (
-                <text
-                  x={shaftX + barW / 2}
-                  y={(yEs + yEi) / 2 + 4}
-                  textAnchor="middle"
-                  fontSize={12}
-                  fontWeight={700}
-                  fill={colors.shaftText}
-                  className="font-mono-tech"
-                >
-                  {shaft.designation}
-                </text>
-              )}
           </g>
 
           {/* LAYER 4: VERTICAL DIMENSION ARROWS & PILLS */}
@@ -770,8 +743,80 @@ export const ToleranceZoneChart: React.FC<ToleranceZoneChartProps> = ({
               renderMeasuredMarker(measuredShaft, shaftX, t.chart.measuredShaftMarker)}
           </g>
 
-          {/* LAYER 6 (TOP): ES / EI / es / ei EDGE LABELS WITH OPAQUE BACKGROUND HALOS */}
+          {/* LAYER 6 (TOP): CENTERED BLOCK LABELS & ES / EI / es / ei EDGE LABELS */}
           <g data-layer="edge-labels">
+            {/* Centered Hole designation with tint-matched opaque halo so dashed lines break cleanly */}
+            {holeBarH >= 24 &&
+              (!measuredHole ||
+                Math.abs(scale.toY(measuredHole.deviationFromNominalUm) - (yES + yEI) / 2) > 28) && (() => {
+                const cx = holeX + barW / 2;
+                const cy = (yES + yEI) / 2;
+                const pillW = Math.min(barW - 8, Math.max(26, hole.designation.length * 7.6 + 12));
+                return (
+                  <g data-label="hole-center">
+                    <rect
+                      x={cx - pillW / 2}
+                      y={cy - 9}
+                      width={pillW}
+                      height={18}
+                      rx={4}
+                      fill={colors.holeLabelBg}
+                    />
+                    <text
+                      x={cx}
+                      y={cy + 4}
+                      textAnchor="middle"
+                      fontSize={12}
+                      fontWeight={700}
+                      fill={colors.holeText}
+                      stroke={colors.holeLabelBg}
+                      strokeWidth={8}
+                      paintOrder="stroke"
+                      strokeLinejoin="round"
+                      className="font-mono-tech"
+                    >
+                      {hole.designation}
+                    </text>
+                  </g>
+                );
+              })()}
+
+            {/* Centered Shaft designation with tint-matched opaque halo so dashed lines break cleanly */}
+            {shaftBarH >= 24 &&
+              (!measuredShaft ||
+                Math.abs(scale.toY(measuredShaft.deviationFromNominalUm) - (yEs + yEi) / 2) > 28) && (() => {
+                const cx = shaftX + barW / 2;
+                const cy = (yEs + yEi) / 2;
+                const pillW = Math.min(barW - 8, Math.max(26, shaft.designation.length * 7.6 + 12));
+                return (
+                  <g data-label="shaft-center">
+                    <rect
+                      x={cx - pillW / 2}
+                      y={cy - 9}
+                      width={pillW}
+                      height={18}
+                      rx={4}
+                      fill={colors.shaftLabelBg}
+                    />
+                    <text
+                      x={cx}
+                      y={cy + 4}
+                      textAnchor="middle"
+                      fontSize={12}
+                      fontWeight={700}
+                      fill={colors.shaftText}
+                      stroke={colors.shaftLabelBg}
+                      strokeWidth={8}
+                      paintOrder="stroke"
+                      strokeLinejoin="round"
+                      className="font-mono-tech"
+                    >
+                      {shaft.designation}
+                    </text>
+                  </g>
+                );
+              })()}
+
             <EdgeLabelCallout
               tickX1={holeX - 8}
               tickX2={holeX}
