@@ -6,8 +6,11 @@ import {
   isPointOutOfZone,
   normalizedCircularityShape,
   normalizeFieldToUnit,
+  rawAngularityShape,
   rawCylindricityShape,
   rawFlatnessShape,
+  rawParallelismShape,
+  rawPerpendicularityShape,
   rawProfileLineError,
   rawProfileSurfaceError,
   rawStraightnessShape,
@@ -67,6 +70,47 @@ function disposeObject3D(root: THREE.Object3D): void {
   });
 }
 
+function createCanvasLabelSprite(
+  text: string,
+  borderColor: string,
+  textColor: string,
+  scaleW: number,
+  scaleH: number,
+  isBasicBox = false,
+): THREE.Sprite | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 84;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.fillStyle = '#0f172a';
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = isBasicBox ? 8 : 6;
+  ctx.beginPath();
+  if (isBasicBox) {
+    ctx.rect(8, 8, 240, 68);
+  } else {
+    ctx.roundRect(6, 6, 244, 72, 12);
+  }
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = textColor;
+  ctx.font = 'bold 36px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 128, 43);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(spriteMat);
+  sprite.scale.set(scaleW, scaleH, 1);
+  return sprite;
+}
+
 function createDatumABaseGroup(
   width: number,
   depth: number,
@@ -119,7 +163,7 @@ function createDatumABaseGroup(
   const gridMat = new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.35 });
   g.add(new THREE.LineSegments(gridGeo, gridMat));
 
-  // Vertical golden datum-lock lines rising from Datum A base up to the profile zone
+  // Vertical golden datum-lock lines rising from Datum A base up to the tolerance zone
   if (lockLineTargets.length > 0) {
     const lockPts: THREE.Vector3[] = [];
     for (const [tx, ty, tz] of lockLineTargets) {
@@ -131,34 +175,10 @@ function createDatumABaseGroup(
   }
 
   // Crisp 3D CanvasTexture "DATUM A" sprite badge at the front-right edge
-  if (typeof document !== 'undefined') {
-    const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 80;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.fillStyle = '#0f172a';
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.roundRect(6, 6, 244, 68, 12);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = 'bold 34px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('DATUM A', 128, 41);
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-      const sprite = new THREE.Sprite(spriteMat);
-      sprite.scale.set(1.18, 0.37, 1);
-      sprite.position.set(hw + 0.2, yBase + 0.18, hd + 0.15);
-      g.add(sprite);
-    }
+  const badge = createCanvasLabelSprite('DATUM A', '#fbbf24', '#fbbf24', 1.18, 0.38);
+  if (badge) {
+    badge.position.set(hw + 0.16, yBase + 0.18, hd + 0.12);
+    g.add(badge);
   }
 
   return g;
@@ -1376,6 +1396,574 @@ function buildProfileSurfaceScene(): FormSceneController {
   return { group, update };
 }
 
+/**
+ * 7. PARALLELISM (∥): Machined steel block resting on glowing gold Datum A base plane;
+ *    top surface tilts/slopes (+ subtle wave) inside two horizontal cyan planes locked at 0° to Datum A.
+ */
+function buildParallelismScene(): FormSceneController {
+  const group = new THREE.Group();
+  const blockW = 4.0;
+  const blockD = 2.8;
+  const blockH = 1.05;
+  const yTop = 0.45;
+  const yBot = yTop - blockH;
+
+  const steelMat = new THREE.MeshStandardMaterial({
+    color: 0x7a8a9e,
+    metalness: 0.65,
+    roughness: 0.34,
+  });
+
+  // Solid base body
+  const bodyGeo = new THREE.BoxGeometry(blockW, blockH - 0.18, blockD);
+  const body = new THREE.Mesh(bodyGeo, steelMat);
+  body.position.y = yBot + (blockH - 0.18) / 2;
+  group.add(body);
+
+  // High-res deformable sloped top surface
+  const segX = 60;
+  const segZ = 42;
+  const topGeo = new THREE.PlaneGeometry(blockW, blockD, segX, segZ);
+  topGeo.rotateX(-Math.PI / 2);
+  const posAttr = topGeo.attributes.position as THREE.BufferAttribute;
+  const vCount = posAttr.count;
+
+  const rawField = new Float32Array(vCount);
+  for (let i = 0; i < vCount; i++) {
+    rawField[i] = rawParallelismShape(posAttr.getX(i) / (blockW / 2), posAttr.getZ(i) / (blockD / 2));
+  }
+  const unitField = normalizeFieldToUnit(rawField);
+
+  const colAttr = new THREE.BufferAttribute(new Float32Array(vCount * 3), 3);
+  topGeo.setAttribute('color', colAttr);
+
+  const topMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    metalness: 0.4,
+    roughness: 0.32,
+    side: THREE.DoubleSide,
+  });
+  group.add(new THREE.Mesh(topGeo, topMat));
+
+  // Watertight side skirts
+  const buildSkirt = (count: number) => {
+    const positions = new Float32Array(count * 2 * 3);
+    const indices: number[] = [];
+    for (let i = 0; i < count - 1; i++) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      indices.push(a, b, c, b, d, c);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0x7a8a9e,
+      metalness: 0.65,
+      roughness: 0.34,
+      side: THREE.DoubleSide,
+    });
+    group.add(new THREE.Mesh(geo, mat));
+    return geo;
+  };
+  const frontSkirtGeo = buildSkirt(segX + 1);
+  const backSkirtGeo = buildSkirt(segX + 1);
+  const leftSkirtGeo = buildSkirt(segZ + 1);
+  const rightSkirtGeo = buildSkirt(segZ + 1);
+
+  // Cyan Tolerance Zone locked strictly parallel (0°) to Datum A
+  const zoneW = blockW + 0.45;
+  const zoneD = blockD + 0.45;
+  const upperPlane = createCyanZonePlane(zoneW, zoneD);
+  const lowerPlane = createCyanZonePlane(zoneW, zoneD);
+  group.add(upperPlane, lowerPlane);
+
+  const postGeo = new THREE.BufferGeometry();
+  const postAttr = new THREE.BufferAttribute(new Float32Array(4 * 2 * 3), 3);
+  postGeo.setAttribute('position', postAttr);
+  const postMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.8 });
+  group.add(new THREE.LineSegments(postGeo, postMat));
+
+  // Always-visible glowing gold Datum A base plane
+  const datumGroup = createDatumABaseGroup(blockW, blockD, yBot - 0.01, [
+    [-zoneW / 2, yTop, zoneD / 2],
+    [zoneW / 2, yTop, zoneD / 2],
+  ]);
+  group.add(datumGroup);
+
+  const tmpColor = new THREE.Color();
+
+  const update = (toleranceMm: number, errorMm: number) => {
+    const halfE = errorMm / 2;
+    const halfT = toleranceMm / 2;
+
+    for (let i = 0; i < vCount; i++) {
+      const signedMm = halfE * unitField[i];
+      posAttr.setY(i, yTop + signedMm * VISUAL_SCALE);
+      if (isPointOutOfZone(signedMm, toleranceMm)) {
+        colAttr.setXYZ(i, COL_RED.r, COL_RED.g, COL_RED.b);
+      } else {
+        const proximity = halfT > 0 ? Math.min(1, Math.abs(signedMm) / halfT) : 0;
+        tmpColor.copy(COL_STEEL_BASE).lerp(COL_STEEL_TINT, 0.16 + 0.3 * proximity);
+        colAttr.setXYZ(i, tmpColor.r, tmpColor.g, tmpColor.b);
+      }
+    }
+    posAttr.needsUpdate = true;
+    colAttr.needsUpdate = true;
+    topGeo.computeVertexNormals();
+
+    const cols = segX + 1;
+    const syncSkirt = (geo: THREE.BufferGeometry, getIdx: (k: number) => number, n: number) => {
+      const arr = geo.attributes.position as THREE.BufferAttribute;
+      for (let k = 0; k < n; k++) {
+        const vi = getIdx(k);
+        arr.setXYZ(k * 2, posAttr.getX(vi), posAttr.getY(vi), posAttr.getZ(vi));
+        arr.setXYZ(k * 2 + 1, posAttr.getX(vi), yBot, posAttr.getZ(vi));
+      }
+      arr.needsUpdate = true;
+      geo.computeVertexNormals();
+    };
+    syncSkirt(frontSkirtGeo, (k) => segZ * cols + k, cols);
+    syncSkirt(backSkirtGeo, (k) => k, cols);
+    syncSkirt(leftSkirtGeo, (k) => k * cols, segZ + 1);
+    syncSkirt(rightSkirtGeo, (k) => k * cols + segX, segZ + 1);
+
+    const halfZoneWorld = halfT * VISUAL_SCALE;
+    upperPlane.position.y = yTop + halfZoneWorld;
+    lowerPlane.position.y = yTop - halfZoneWorld;
+
+    const hw = zoneW / 2;
+    const hd = zoneD / 2;
+    const corners: Array<[number, number]> = [
+      [-hw, -hd],
+      [hw, -hd],
+      [hw, hd],
+      [-hw, hd],
+    ];
+    corners.forEach(([cx, cz], idx) => {
+      postAttr.setXYZ(idx * 2, cx, yTop - halfZoneWorld, cz);
+      postAttr.setXYZ(idx * 2 + 1, cx, yTop + halfZoneWorld, cz);
+    });
+    postAttr.needsUpdate = true;
+  };
+
+  return { group, update };
+}
+
+/**
+ * 8. PERPENDICULARITY (⊥): Machined steel L-bracket resting on glowing gold Datum A base;
+ *    vertical controlled wall leans away from 90° inside two vertical cyan planes locked at 90° to Datum A,
+ *    complete with a 90° right-angle indicator.
+ */
+function buildPerpendicularityScene(): FormSceneController {
+  const group = new THREE.Group();
+  const baseW = 3.6;
+  const baseH = 0.46;
+  const depth = 2.5;
+  const yBot = -0.92;
+  const yFlangeTop = yBot + baseH;
+
+  const wallThick = 0.92;
+  const wallH = 2.25;
+  const xBack = -baseW / 2;
+  const xWallNominal = xBack + wallThick;
+  const yWallMid = yFlangeTop + wallH / 2;
+
+  const steelMat = new THREE.MeshStandardMaterial({
+    color: 0x7a8a9e,
+    metalness: 0.65,
+    roughness: 0.34,
+  });
+
+  // Horizontal base flange resting on Datum A
+  const baseGeo = new THREE.BoxGeometry(baseW, baseH, depth);
+  const baseMesh = new THREE.Mesh(baseGeo, steelMat);
+  baseMesh.position.set(0, yBot + baseH / 2, 0);
+  group.add(baseMesh);
+
+  // Back vertical wall core (recessed slightly behind the controlled +X face)
+  const coreThick = wallThick - 0.14;
+  const wallCoreGeo = new THREE.BoxGeometry(coreThick, wallH, depth);
+  const wallCore = new THREE.Mesh(wallCoreGeo, steelMat);
+  wallCore.position.set(xBack + coreThick / 2, yWallMid, 0);
+  group.add(wallCore);
+
+  // High-res deformable controlled vertical face (+X face of vertical wall)
+  const segY = 52;
+  const segZ = 36;
+  const faceGeo = new THREE.PlaneGeometry(depth, wallH, segZ, segY);
+  faceGeo.rotateY(Math.PI / 2); // now lies in YZ plane, normal +X
+  faceGeo.translate(xWallNominal, yWallMid, 0);
+
+  const posAttr = faceGeo.attributes.position as THREE.BufferAttribute;
+  const vCount = posAttr.count;
+  const rawField = new Float32Array(vCount);
+  for (let i = 0; i < vCount; i++) {
+    const vNorm = (posAttr.getY(i) - yWallMid) / (wallH / 2); // [-1, 1] bottom->top
+    const uNorm = posAttr.getZ(i) / (depth / 2);
+    rawField[i] = rawPerpendicularityShape(vNorm, uNorm);
+  }
+  const unitField = normalizeFieldToUnit(rawField);
+
+  const colAttr = new THREE.BufferAttribute(new Float32Array(vCount * 3), 3);
+  faceGeo.setAttribute('color', colAttr);
+
+  const faceMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    metalness: 0.4,
+    roughness: 0.32,
+    side: THREE.DoubleSide,
+  });
+  group.add(new THREE.Mesh(faceGeo, faceMat));
+
+  // Watertight skirts connecting leaning vertical face back to vertical wall core
+  const buildSkirt = (count: number) => {
+    const positions = new Float32Array(count * 2 * 3);
+    const indices: number[] = [];
+    for (let i = 0; i < count - 1; i++) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      indices.push(a, b, c, b, d, c);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0x7a8a9e,
+      metalness: 0.65,
+      roughness: 0.34,
+      side: THREE.DoubleSide,
+    });
+    group.add(new THREE.Mesh(geo, mat));
+    return geo;
+  };
+  const topSkirtGeo = buildSkirt(segZ + 1);
+  const frontSkirtGeo = buildSkirt(segY + 1);
+  const backSkirtGeo = buildSkirt(segY + 1);
+
+  // Two vertical translucent cyan gridded planes locked strictly at 90° to Datum A
+  const zoneH = wallH + 0.36;
+  const zoneD = depth + 0.42;
+  const createVerticalCyanPlane = () => {
+    const p = createCyanZonePlane(zoneH, zoneD);
+    p.rotation.z = Math.PI / 2; // rotates XZ plane into YZ vertical plane!
+    p.position.y = yWallMid;
+    return p;
+  };
+  const leftZonePlane = createVerticalCyanPlane();
+  const rightZonePlane = createVerticalCyanPlane();
+  group.add(leftZonePlane, rightZonePlane);
+
+  // 4 horizontal cyan thickness posts
+  const postGeo = new THREE.BufferGeometry();
+  const postAttr = new THREE.BufferAttribute(new Float32Array(4 * 2 * 3), 3);
+  postGeo.setAttribute('position', postAttr);
+  const postMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
+  group.add(new THREE.LineSegments(postGeo, postMat));
+
+  // Subtle 90° right-angle indicator seated at the front corner between base and vertical zone
+  const sqSize = 0.42;
+  const sqZ = depth / 2 + 0.14;
+  const sqPts = [
+    new THREE.Vector3(xWallNominal + sqSize, yFlangeTop, sqZ),
+    new THREE.Vector3(xWallNominal + sqSize, yFlangeTop + sqSize, sqZ),
+    new THREE.Vector3(xWallNominal, yFlangeTop + sqSize, sqZ),
+  ];
+  const sqGeo = new THREE.BufferGeometry().setFromPoints(sqPts);
+  const sqMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95 });
+  group.add(new THREE.Line(sqGeo, sqMat));
+
+  const angleSprite = createCanvasLabelSprite('90°', '#38bdf8', '#38bdf8', 0.66, 0.28);
+  if (angleSprite) {
+    angleSprite.position.set(xWallNominal + 0.72, yFlangeTop + 0.34, sqZ + 0.05);
+    group.add(angleSprite);
+  }
+
+  // Always-visible glowing gold Datum A base plane
+  const datumGroup = createDatumABaseGroup(baseW, depth, yBot - 0.01, []);
+  group.add(datumGroup);
+
+  const tmpColor = new THREE.Color();
+
+  const update = (toleranceMm: number, errorMm: number) => {
+    const halfE = errorMm / 2;
+    const halfT = toleranceMm / 2;
+
+    for (let i = 0; i < vCount; i++) {
+      const signedMm = halfE * unitField[i];
+      posAttr.setX(i, xWallNominal + signedMm * VISUAL_SCALE);
+      if (isPointOutOfZone(signedMm, toleranceMm)) {
+        colAttr.setXYZ(i, COL_RED.r, COL_RED.g, COL_RED.b);
+      } else {
+        const proximity = halfT > 0 ? Math.min(1, Math.abs(signedMm) / halfT) : 0;
+        tmpColor.copy(COL_STEEL_BASE).lerp(COL_STEEL_TINT, 0.16 + 0.3 * proximity);
+        colAttr.setXYZ(i, tmpColor.r, tmpColor.g, tmpColor.b);
+      }
+    }
+    posAttr.needsUpdate = true;
+    colAttr.needsUpdate = true;
+    faceGeo.computeVertexNormals();
+
+    // Sync skirts back to xBack
+    const cols = segZ + 1;
+    const syncSkirt = (geo: THREE.BufferGeometry, getIdx: (k: number) => number, n: number) => {
+      const arr = geo.attributes.position as THREE.BufferAttribute;
+      for (let k = 0; k < n; k++) {
+        const vi = getIdx(k);
+        arr.setXYZ(k * 2, posAttr.getX(vi), posAttr.getY(vi), posAttr.getZ(vi));
+        arr.setXYZ(k * 2 + 1, xBack, posAttr.getY(vi), posAttr.getZ(vi));
+      }
+      arr.needsUpdate = true;
+      geo.computeVertexNormals();
+    };
+    syncSkirt(topSkirtGeo, (k) => k, cols);
+    syncSkirt(frontSkirtGeo, (k) => k * cols, segY + 1);
+    syncSkirt(backSkirtGeo, (k) => k * cols + segZ, segY + 1);
+
+    const halfZoneWorld = halfT * VISUAL_SCALE;
+    leftZonePlane.position.x = xWallNominal - halfZoneWorld;
+    rightZonePlane.position.x = xWallNominal + halfZoneWorld;
+
+    const hh = zoneH / 2;
+    const hd = zoneD / 2;
+    const corners: Array<[number, number]> = [
+      [yWallMid - hh, -hd],
+      [yWallMid + hh, -hd],
+      [yWallMid + hh, hd],
+      [yWallMid - hh, hd],
+    ];
+    corners.forEach(([cy, cz], idx) => {
+      postAttr.setXYZ(idx * 2, xWallNominal - halfZoneWorld, cy, cz);
+      postAttr.setXYZ(idx * 2 + 1, xWallNominal + halfZoneWorld, cy, cz);
+    });
+    postAttr.needsUpdate = true;
+  };
+
+  return { group, update };
+}
+
+/**
+ * 9. ANGULARITY (∠): Machined 45° steel wedge block resting on glowing gold Datum A base;
+ *    inclined 45° face tilts away from basic 45° inside two parallel cyan planes locked at 45° to Datum A,
+ *    with a basic [ 45° ] angle arc & boxed dimension callout.
+ */
+function buildAngularityScene(): FormSceneController {
+  const group = new THREE.Group();
+  const depth = 2.5;
+  const yBot = -0.88;
+  const xLeft = -1.75;
+  const xCrownEnd = -0.85;
+  const yCrown = 1.32;
+  // Exact 45° slope from (-0.85, +1.32) down to (+1.35, -0.88): Δx = +2.20, Δy = -2.20
+  const xToe = 1.35;
+  const slopeSpan = 2.2;
+  const slopeLen = slopeSpan * Math.SQRT2;
+  const midX = (xCrownEnd + xToe) / 2; // 0.25
+  const midY = (yCrown + yBot) / 2; // 0.22
+  const invSqrt2 = Math.SQRT1_2; // cos(45°) = sin(45°)
+
+  // Extruded wedge body recessed slightly inward along the 45° normal so dynamic face overlays cleanly
+  const recess = 0.14;
+  const wedgeShape = new THREE.Shape();
+  wedgeShape.moveTo(xLeft, yBot);
+  wedgeShape.lineTo(xToe - recess * Math.SQRT2, yBot);
+  wedgeShape.lineTo(xCrownEnd - recess * Math.SQRT2, yCrown);
+  wedgeShape.lineTo(xLeft, yCrown);
+  wedgeShape.closePath();
+
+  const wedgeGeo = new THREE.ExtrudeGeometry(wedgeShape, { depth, bevelEnabled: false });
+  wedgeGeo.translate(0, 0, -depth / 2);
+  const steelMat = new THREE.MeshStandardMaterial({
+    color: 0x7a8a9e,
+    metalness: 0.65,
+    roughness: 0.34,
+  });
+  group.add(new THREE.Mesh(wedgeGeo, steelMat));
+
+  // High-res deformable 45° inclined surface
+  const segS = 54;
+  const segZ = 36;
+  const faceGeo = new THREE.PlaneGeometry(slopeLen, depth, segS, segZ);
+  faceGeo.rotateX(-Math.PI / 2); // local X = along slope, local Y = normal (+up), local Z = depth
+
+  const posAttr = faceGeo.attributes.position as THREE.BufferAttribute;
+  const vCount = posAttr.count;
+  const localS = new Float32Array(vCount);
+  const localZ = new Float32Array(vCount);
+  const rawField = new Float32Array(vCount);
+
+  for (let i = 0; i < vCount; i++) {
+    const s = posAttr.getX(i); // [-slopeLen/2, +slopeLen/2]
+    const z = posAttr.getZ(i);
+    localS[i] = s;
+    localZ[i] = z;
+    rawField[i] = rawAngularityShape(s / (slopeLen / 2), z / (depth / 2));
+  }
+  const unitField = normalizeFieldToUnit(rawField);
+
+  const colAttr = new THREE.BufferAttribute(new Float32Array(vCount * 3), 3);
+  faceGeo.setAttribute('color', colAttr);
+
+  const faceMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    metalness: 0.4,
+    roughness: 0.32,
+    side: THREE.DoubleSide,
+  });
+  group.add(new THREE.Mesh(faceGeo, faceMat));
+
+  // Watertight skirts connecting tilted 45° face back onto the wedge core
+  const buildSkirt = (count: number) => {
+    const positions = new Float32Array(count * 2 * 3);
+    const indices: number[] = [];
+    for (let i = 0; i < count - 1; i++) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      indices.push(a, b, c, b, d, c);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0x7a8a9e,
+      metalness: 0.65,
+      roughness: 0.34,
+      side: THREE.DoubleSide,
+    });
+    group.add(new THREE.Mesh(geo, mat));
+    return geo;
+  };
+  const frontSkirtGeo = buildSkirt(segS + 1);
+  const backSkirtGeo = buildSkirt(segS + 1);
+  const topSkirtGeo = buildSkirt(segZ + 1);
+  const botSkirtGeo = buildSkirt(segZ + 1);
+
+  // Two parallel translucent cyan gridded planes locked strictly at 45° to Datum A
+  const zoneS = slopeLen + 0.42;
+  const zoneD = depth + 0.42;
+  const create45CyanPlane = () => {
+    const p = createCyanZonePlane(zoneS, zoneD);
+    p.rotation.z = -Math.PI / 4; // exact 45° incline matching the wedge!
+    return p;
+  };
+  const upperPlane = create45CyanPlane();
+  const lowerPlane = create45CyanPlane();
+  group.add(upperPlane, lowerPlane);
+
+  // 4 cyan corner normal posts connecting upper & lower 45° planes
+  const postGeo = new THREE.BufferGeometry();
+  const postAttr = new THREE.BufferAttribute(new Float32Array(4 * 2 * 3), 3);
+  postGeo.setAttribute('position', postAttr);
+  const postMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
+  group.add(new THREE.LineSegments(postGeo, postMat));
+
+  // Crisp 45° angle arc + horizontal ray + boxed basic dimension [ 45° ] at front-right toe
+  const arcR = 0.85;
+  const arcZ = depth / 2 + 0.12;
+  const arcPts: THREE.Vector3[] = [];
+  // Sweeps from 135° (up-left along the 45° incline) to 180° (left along Datum A horizontal base)
+  for (let i = 0; i <= 24; i++) {
+    const theta = (3 * Math.PI) / 4 + (Math.PI / 4) * (i / 24);
+    arcPts.push(new THREE.Vector3(xToe + Math.cos(theta) * arcR, yBot + Math.sin(theta) * arcR, arcZ));
+  }
+  const arcGeo = new THREE.BufferGeometry().setFromPoints(arcPts);
+  const arcMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.95 });
+  group.add(new THREE.Line(arcGeo, arcMat));
+
+  const basic45Sprite = createCanvasLabelSprite('45°', '#38bdf8', '#f8fafc', 0.72, 0.3, true);
+  if (basic45Sprite) {
+    basic45Sprite.position.set(xToe - 1.05, yBot + 0.34, arcZ + 0.06);
+    group.add(basic45Sprite);
+  }
+
+  // Always-visible glowing gold Datum A base plane
+  const datumGroup = createDatumABaseGroup(3.5, depth, yBot - 0.01, []);
+  datumGroup.position.x = -0.1;
+  group.add(datumGroup);
+
+  const tmpColor = new THREE.Color();
+
+  // Helper mapping local slope coordinates (s, nOffset, z) to world (x, y, z)
+  // Tangent along slope descending right: (+invSqrt2, -invSqrt2, 0)
+  // Outward normal perpendicular to 45° face: (+invSqrt2, +invSqrt2, 0)
+  const toWorld = (s: number, nOff: number, z: number): [number, number, number] => [
+    midX + s * invSqrt2 + nOff * invSqrt2,
+    midY - s * invSqrt2 + nOff * invSqrt2,
+    z,
+  ];
+
+  const update = (toleranceMm: number, errorMm: number) => {
+    const halfE = errorMm / 2;
+    const halfT = toleranceMm / 2;
+
+    for (let i = 0; i < vCount; i++) {
+      const signedMm = halfE * unitField[i];
+      const [wx, wy, wz] = toWorld(localS[i], signedMm * VISUAL_SCALE, localZ[i]);
+      posAttr.setXYZ(i, wx, wy, wz);
+
+      if (isPointOutOfZone(signedMm, toleranceMm)) {
+        colAttr.setXYZ(i, COL_RED.r, COL_RED.g, COL_RED.b);
+      } else {
+        const proximity = halfT > 0 ? Math.min(1, Math.abs(signedMm) / halfT) : 0;
+        tmpColor.copy(COL_STEEL_BASE).lerp(COL_STEEL_TINT, 0.16 + 0.3 * proximity);
+        colAttr.setXYZ(i, tmpColor.r, tmpColor.g, tmpColor.b);
+      }
+    }
+    posAttr.needsUpdate = true;
+    colAttr.needsUpdate = true;
+    faceGeo.computeVertexNormals();
+
+    // Sync watertight side skirts back to recessed wedge perimeter
+    const cols = segS + 1;
+    const syncSkirt = (geo: THREE.BufferGeometry, getIdx: (k: number) => number, n: number) => {
+      const arr = geo.attributes.position as THREE.BufferAttribute;
+      for (let k = 0; k < n; k++) {
+        const vi = getIdx(k);
+        const [bx, by, bz] = toWorld(localS[vi], -recess, localZ[vi]);
+        arr.setXYZ(k * 2, posAttr.getX(vi), posAttr.getY(vi), posAttr.getZ(vi));
+        arr.setXYZ(k * 2 + 1, bx, by, bz);
+      }
+      arr.needsUpdate = true;
+      geo.computeVertexNormals();
+    };
+    syncSkirt(frontSkirtGeo, (k) => segZ * cols + k, cols);
+    syncSkirt(backSkirtGeo, (k) => k, cols);
+    syncSkirt(topSkirtGeo, (k) => k * cols, segZ + 1);
+    syncSkirt(botSkirtGeo, (k) => k * cols + segS, segZ + 1);
+
+    // Position upper & lower 45° cyan planes along exact 45° normal
+    const halfZoneWorld = halfT * VISUAL_SCALE;
+    const [ux, uy] = toWorld(0, halfZoneWorld, 0);
+    const [lx, ly] = toWorld(0, -halfZoneWorld, 0);
+    upperPlane.position.set(ux, uy, 0);
+    lowerPlane.position.set(lx, ly, 0);
+
+    const hs = zoneS / 2;
+    const hd = zoneD / 2;
+    const cornerParams: Array<[number, number]> = [
+      [-hs, -hd],
+      [hs, -hd],
+      [hs, hd],
+      [-hs, hd],
+    ];
+    cornerParams.forEach(([cs, cz], idx) => {
+      const [p1x, p1y, p1z] = toWorld(cs, -halfZoneWorld, cz);
+      const [p2x, p2y, p2z] = toWorld(cs, halfZoneWorld, cz);
+      postAttr.setXYZ(idx * 2, p1x, p1y, p1z);
+      postAttr.setXYZ(idx * 2 + 1, p2x, p2y, p2z);
+    });
+    postAttr.needsUpdate = true;
+  };
+
+  return { group, update };
+}
+
 export const GdtCanvas3D: React.FC<GdtCanvas3DProps> = ({
   formType,
   toleranceMm,
@@ -1550,6 +2138,15 @@ export const GdtCanvas3D: React.FC<GdtCanvas3DProps> = ({
         break;
       case 'profileSurface':
         nextController = buildProfileSurfaceScene();
+        break;
+      case 'parallelism':
+        nextController = buildParallelismScene();
+        break;
+      case 'perpendicularity':
+        nextController = buildPerpendicularityScene();
+        break;
+      case 'angularity':
+        nextController = buildAngularityScene();
         break;
     }
 

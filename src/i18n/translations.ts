@@ -236,8 +236,11 @@ export interface Translations {
     standardRef: string;
     categoryForm: string;
     categoryProfile: string;
+    categoryOrientation: string;
     noDatumBadge: string;
     datumActiveBadge: string;
+    datumRequiredBadge: string;
+    orientationDatumNote: string;
     referenceLabel: string;
     refFree: string;
     refDatumA: string;
@@ -736,12 +739,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     gdt3d: {
       title: 'Interactive 3D GD&T Visualizer',
-      subtitle: 'Form & Profile Tolerances — drag to orbit, zoom, and test real-time surface deformation against cyan tolerance zones',
+      subtitle: 'Form, Profile & Orientation Tolerances — drag to orbit, zoom, and inspect real-time surface error vs. cyan tolerance zones',
       standardRef: 'ISO 1101 · ASME Y14.5',
       categoryForm: 'Form',
       categoryProfile: 'Profile',
+      categoryOrientation: 'Orientation',
       noDatumBadge: 'No Datum Required',
       datumActiveBadge: 'Datum A Active',
+      datumRequiredBadge: 'Datum A Required',
+      orientationDatumNote:
+        'Orientation tolerances always require a datum reference: the cyan tolerance zone is strictly locked in angle to Datum A (gold base plane), while floating in height/distance.',
       referenceLabel: 'Datum Reference',
       refFree: 'Free (Form Only)',
       refDatumA: 'Datum A (Fixed to Base)',
@@ -824,6 +831,33 @@ export const TRANSLATIONS: Record<Language, Translations> = {
             'Every point across the entire 3D sculpted surface must simultaneously lie between two parallel offset boundary shells separated by {t} mm (±{halfT} mm) around the true CAD surface.',
           inspectionTip:
             'Inspect with a Coordinate Measuring Machine (CMM) or structured-light 3D optical scanner by comparing the full point cloud against the nominal CAD model (locked to Datum A when referenced).',
+        },
+        parallelism: {
+          name: 'Parallelism',
+          shortName: 'Parallelism',
+          zoneSummary: 'Two parallel planes separated by t, locked at 0° to Datum A',
+          ruleTemplate:
+            'All points on the top surface must lie between two parallel planes separated by {t} mm that are strictly parallel (0°) to Datum plane A.',
+          inspectionTip:
+            'Rest Datum A flat on a calibrated granite surface plate and sweep a dial test indicator on a height stand across the entire top surface — total indicator reading (TIR) must not exceed t.',
+        },
+        perpendicularity: {
+          name: 'Perpendicularity',
+          shortName: 'Perpendicularity',
+          zoneSummary: 'Two vertical parallel planes separated by t, locked at 90° to Datum A',
+          ruleTemplate:
+            'All points on the vertical wall must lie between two parallel planes separated by {t} mm that are strictly perpendicular (90°) to Datum plane A.',
+          inspectionTip:
+            'Place Datum A firmly on a granite surface plate and traverse a dial indicator vertically along the wall against a precision master granite/cylinder square (or probe on a CMM).',
+        },
+        angularity: {
+          name: 'Angularity (Basic 45°)',
+          shortName: 'Angularity',
+          zoneSummary: 'Two parallel planes separated by t, locked at basic 45° to Datum A',
+          ruleTemplate:
+            'All points on the inclined face must lie between two parallel planes separated by {t} mm oriented at the exact basic angle of 45° relative to Datum plane A.',
+          inspectionTip:
+            'Set up a precision sine bar with gauge blocks (from the Gauge Block Stack tab!) to tilt Datum A by exactly 45° so the angled face lies horizontal, then sweep a dial test indicator across it.',
         },
       },
     },
@@ -1286,12 +1320,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     gdt3d: {
       title: 'Mô phỏng 3D Dung sai Hình học (GD&T)',
-      subtitle: 'Dung sai Hình dạng & Biên dạng — xoay, thu phóng 3D và kiểm tra biến dạng bề mặt trực quan theo miền dung sai',
+      subtitle: 'Dung sai Hình dạng, Biên dạng & Hướng — xoay, thu phóng 3D và kiểm tra sai lệch trực quan theo miền dung sai',
       standardRef: 'ISO 1101 · TCVN 5906',
       categoryForm: 'Hình dạng',
       categoryProfile: 'Biên dạng',
+      categoryOrientation: 'Hướng',
       noDatumBadge: 'Không cần mặt chuẩn',
       datumActiveBadge: 'Đang khóa Chuẩn A',
+      datumRequiredBadge: 'Bắt buộc có mặt chuẩn A',
+      orientationDatumNote:
+        'Dung sai hướng luôn bắt buộc mặt chuẩn: miền dung sai xanh lam bị khóa chặt góc (0° / 90° / 45°) so với Mặt chuẩn A (màu vàng kim).',
       referenceLabel: 'Tham chiếu Mặt chuẩn',
       refFree: 'Tự do (Chỉ hình dạng)',
       refDatumA: 'Chuẩn A (Cố định theo đáy)',
@@ -1374,6 +1412,33 @@ export const TRANSLATIONS: Record<Language, Translations> = {
             'Mọi điểm trên toàn bộ bề mặt cong 3D phải đồng thời nằm giữa hai mặt bao cách đều {t} mm (±{halfT} mm) so với bề mặt CAD lý thuyết.',
           inspectionTip:
             'Đo kiểm bằng máy đo tọa độ CMM hoặc máy quét quang học 3D, so khớp đám mây điểm thực tế trực tiếp với mô hình CAD gốc (cố định theo mặt chuẩn A nếu có).',
+        },
+        parallelism: {
+          name: 'Độ song song',
+          shortName: 'Độ song song',
+          zoneSummary: 'Hai mặt phẳng song song cách nhau t, khóa góc 0° với Chuẩn A',
+          ruleTemplate:
+            'Mọi điểm trên bề mặt đỉnh phải nằm giữa hai mặt phẳng song song cách nhau {t} mm và hoàn toàn song song (0°) với mặt chuẩn A.',
+          inspectionTip:
+            'Đặt mặt chuẩn A áp sát lên bàn máp đá granite và rà đồng hồ so gắn trên đế từ trượt khắp bề mặt đỉnh — độ đảo toàn phần (TIR) phải ≤ t.',
+        },
+        perpendicularity: {
+          name: 'Độ vuông góc',
+          shortName: 'Độ vuông góc',
+          zoneSummary: 'Hai mặt phẳng đứng song song cách nhau t, khóa góc 90° với Chuẩn A',
+          ruleTemplate:
+            'Mọi điểm trên thành đứng phải nằm giữa hai mặt phẳng song song cách nhau {t} mm và vuông góc tuyệt đối (90°) với mặt chuẩn A.',
+          inspectionTip:
+            'Đặt mặt chuẩn A lên bàn máp granite rồi dùng ke vuông chuẩn (hoặc trục chuẩn) kết hợp đồng hồ so rà dọc theo chiều cao thành đứng, hoặc đo trên máy CMM.',
+        },
+        angularity: {
+          name: 'Độ nghiêng (Góc lý thuyết 45°)',
+          shortName: 'Độ nghiêng',
+          zoneSummary: 'Hai mặt phẳng song song cách nhau t, khóa góc cơ sở 45° với Chuẩn A',
+          ruleTemplate:
+            'Mọi điểm trên mặt nghiêng phải nằm giữa hai mặt phẳng song song cách nhau {t} mm và nghiêng đúng góc cơ sở 45° so với mặt chuẩn A.',
+          inspectionTip:
+            'Dùng thước sin (Sine bar) kết hợp bộ căn mẫu (tra trực tiếp ở tab Tổ hợp Căn mẫu!) kê nghiêng mặt chuẩn A đúng 45° để mặt nghiêng nằm ngang, sau đó rà bằng đồng hồ so.',
         },
       },
     },

@@ -13,6 +13,7 @@ import {
 import {
   ALL_GDT_SYMBOLS,
   GDT_FORM_SYMBOLS,
+  GDT_ORIENTATION_SYMBOLS,
   GDT_PROFILE_SYMBOLS,
   isGdtFormPass,
   type GdtCategory,
@@ -41,8 +42,22 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
   const isPass = isGdtFormPass(errorMm, toleranceMm);
   const activeMeta = ALL_GDT_SYMBOLS.find((m) => m.id === formType)!;
   const activeCopy = t.gdt3d.tolerances[formType];
-  const visibleSymbols = category === 'form' ? GDT_FORM_SYMBOLS : GDT_PROFILE_SYMBOLS;
-  const effectiveDatumA = activeMeta.supportsDatum && useDatumA;
+  const visibleSymbols =
+    category === 'form'
+      ? GDT_FORM_SYMBOLS
+      : category === 'profile'
+        ? GDT_PROFILE_SYMBOLS
+        : GDT_ORIENTATION_SYMBOLS;
+
+  const isDatumRequired = activeMeta.datumMode === 'required';
+  const isDatumOptional = activeMeta.datumMode === 'optional';
+  const effectiveDatumA = isDatumRequired || (isDatumOptional && useDatumA);
+
+  const datumBadgeText = isDatumRequired
+    ? t.gdt3d.datumRequiredBadge
+    : effectiveDatumA
+      ? t.gdt3d.datumActiveBadge
+      : t.gdt3d.noDatumBadge;
 
   const formattedT = toleranceMm.toFixed(2);
   const formattedHalfT = (toleranceMm / 2).toFixed(3).replace(/0$/, '');
@@ -57,8 +72,10 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
     setCategory(nextCategory);
     if (nextCategory === 'form') {
       setFormType('flatness');
-    } else {
+    } else if (nextCategory === 'profile') {
       setFormType('profileLine');
+    } else {
+      setFormType('parallelism');
     }
   };
 
@@ -134,10 +151,32 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
                 2
               </span>
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={category === 'orientation'}
+              onClick={() => handleCategoryChange('orientation')}
+              className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                category === 'orientation'
+                  ? 'bg-sky-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              <span>{t.gdt3d.categoryOrientation}</span>
+              <span
+                className={`font-mono-tech text-[10px] px-1.5 py-0.2 rounded ${
+                  category === 'orientation'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                3
+              </span>
+            </button>
           </div>
 
-          {/* Optional Datum Reference Toggle (shown for Profile tolerances) */}
-          {activeMeta.supportsDatum && (
+          {/* Optional Datum Reference Toggle (Profile tolerances) OR Datum A Required Badge (Orientation) */}
+          {isDatumOptional && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {t.gdt3d.referenceLabel}:
@@ -170,10 +209,17 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
               </div>
             </div>
           )}
+
+          {isDatumRequired && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border border-amber-500/45 bg-amber-500/12 text-amber-800 dark:text-amber-300">
+              <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
+              {t.gdt3d.datumRequiredBadge}
+            </span>
+          )}
         </div>
 
-        {/* 1-Line Datum Reference Explanation for Profile Tolerances */}
-        {activeMeta.supportsDatum && (
+        {/* 1-Line Datum Reference Explanation for Profile & Orientation Tolerances */}
+        {(isDatumOptional || isDatumRequired) && (
           <div
             className={`rounded-lg border px-3 py-2 text-xs flex items-center gap-2 ${
               effectiveDatumA
@@ -187,7 +233,11 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
               }`}
             />
             <span>
-              {effectiveDatumA ? t.gdt3d.datumExplanationA : t.gdt3d.datumExplanationFree}
+              {isDatumRequired
+                ? t.gdt3d.orientationDatumNote
+                : effectiveDatumA
+                  ? t.gdt3d.datumExplanationA
+                  : t.gdt3d.datumExplanationFree}
             </span>
           </div>
         )}
@@ -195,7 +245,11 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
         {/* Active Category Tolerance Symbol Selector Buttons */}
         <div
           className={`grid gap-2.5 ${
-            category === 'form' ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2'
+            category === 'form'
+              ? 'grid-cols-2 lg:grid-cols-4'
+              : category === 'orientation'
+                ? 'grid-cols-1 sm:grid-cols-3'
+                : 'grid-cols-1 sm:grid-cols-2'
           }`}
         >
           {visibleSymbols.map((item) => {
@@ -277,7 +331,7 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
                     : 'bg-slate-950/75 text-slate-300 border-slate-700/80'
                 }`}
               >
-                {effectiveDatumA ? t.gdt3d.datumActiveBadge : t.gdt3d.noDatumBadge}
+                {datumBadgeText}
               </span>
             </div>
 
@@ -510,7 +564,7 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                 }`}
               >
-                {effectiveDatumA ? t.gdt3d.datumActiveBadge : t.gdt3d.noDatumBadge}
+                {datumBadgeText}
               </span>
             </div>
 

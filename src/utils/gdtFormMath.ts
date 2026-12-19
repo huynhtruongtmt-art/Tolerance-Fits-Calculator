@@ -8,7 +8,9 @@
  * guarantees an exact peak-to-valley error of `e` (mm) centered inside ±(t / 2).
  */
 
-export type GdtCategory = 'form' | 'profile';
+export type GdtCategory = 'form' | 'profile' | 'orientation';
+
+export type GdtDatumMode = 'none' | 'optional' | 'required';
 
 export type GdtFormType =
   | 'flatness'
@@ -16,13 +18,17 @@ export type GdtFormType =
   | 'circularity'
   | 'cylindricity'
   | 'profileLine'
-  | 'profileSurface';
+  | 'profileSurface'
+  | 'parallelism'
+  | 'perpendicularity'
+  | 'angularity';
 
 export interface GdtSymbolMeta {
   id: GdtFormType;
   category: GdtCategory;
   symbol: string;
   isoCode: string;
+  datumMode: GdtDatumMode;
   supportsDatum: boolean;
   defaultCameraPos: [number, number, number];
 }
@@ -33,6 +39,7 @@ export const GDT_FORM_SYMBOLS: GdtSymbolMeta[] = [
     category: 'form',
     symbol: '⏥',
     isoCode: 'ISO 1101 · 17.1',
+    datumMode: 'none',
     supportsDatum: false,
     defaultCameraPos: [4.6, 3.1, 4.6],
   },
@@ -41,6 +48,7 @@ export const GDT_FORM_SYMBOLS: GdtSymbolMeta[] = [
     category: 'form',
     symbol: '⎯',
     isoCode: 'ISO 1101 · 17.2',
+    datumMode: 'none',
     supportsDatum: false,
     defaultCameraPos: [3.2, 2.3, 4.8],
   },
@@ -49,6 +57,7 @@ export const GDT_FORM_SYMBOLS: GdtSymbolMeta[] = [
     category: 'form',
     symbol: '○',
     isoCode: 'ISO 1101 · 17.3',
+    datumMode: 'none',
     supportsDatum: false,
     defaultCameraPos: [2.8, 1.9, 4.7],
   },
@@ -57,6 +66,7 @@ export const GDT_FORM_SYMBOLS: GdtSymbolMeta[] = [
     category: 'form',
     symbol: '⌭',
     isoCode: 'ISO 1101 · 17.4',
+    datumMode: 'none',
     supportsDatum: false,
     defaultCameraPos: [4.1, 2.4, 4.5],
   },
@@ -68,6 +78,7 @@ export const GDT_PROFILE_SYMBOLS: GdtSymbolMeta[] = [
     category: 'profile',
     symbol: '⌒',
     isoCode: 'ISO 1101 · 17.5',
+    datumMode: 'optional',
     supportsDatum: true,
     defaultCameraPos: [2.6, 2.2, 5.1],
   },
@@ -76,14 +87,46 @@ export const GDT_PROFILE_SYMBOLS: GdtSymbolMeta[] = [
     category: 'profile',
     symbol: '⌓',
     isoCode: 'ISO 1101 · 17.6',
+    datumMode: 'optional',
     supportsDatum: true,
     defaultCameraPos: [4.7, 3.1, 4.7],
+  },
+];
+
+export const GDT_ORIENTATION_SYMBOLS: GdtSymbolMeta[] = [
+  {
+    id: 'parallelism',
+    category: 'orientation',
+    symbol: '∥',
+    isoCode: 'ISO 1101 · 17.7',
+    datumMode: 'required',
+    supportsDatum: true,
+    defaultCameraPos: [4.6, 3.0, 4.7],
+  },
+  {
+    id: 'perpendicularity',
+    category: 'orientation',
+    symbol: '⊥',
+    isoCode: 'ISO 1101 · 17.8',
+    datumMode: 'required',
+    supportsDatum: true,
+    defaultCameraPos: [4.5, 2.8, 4.9],
+  },
+  {
+    id: 'angularity',
+    category: 'orientation',
+    symbol: '∠',
+    isoCode: 'ISO 1101 · 17.9',
+    datumMode: 'required',
+    supportsDatum: true,
+    defaultCameraPos: [4.3, 2.6, 5.0],
   },
 ];
 
 export const ALL_GDT_SYMBOLS: GdtSymbolMeta[] = [
   ...GDT_FORM_SYMBOLS,
   ...GDT_PROFILE_SYMBOLS,
+  ...GDT_ORIENTATION_SYMBOLS,
 ];
 
 /**
@@ -193,6 +236,27 @@ export function rawProfileSurfaceError(u: number, v: number): number {
     0.62 * Math.sin(1.4 * Math.PI * u) * Math.cos(Math.PI * v * 0.85) +
     0.38 * Math.cos(1.1 * Math.PI * u + 0.8 * Math.PI * v)
   );
+}
+
+/**
+ * Raw Parallelism shape: dominant linear slope along u in [-1, 1] + subtle flatness wave.
+ */
+export function rawParallelismShape(u: number, v: number): number {
+  return 0.84 * u + 0.16 * Math.sin(Math.PI * u) * Math.cos(Math.PI * v * 0.8);
+}
+
+/**
+ * Raw Perpendicularity shape: vertical wall lean along height vNorm in [-1, 1] + subtle wave.
+ */
+export function rawPerpendicularityShape(vNorm: number, uNorm: number): number {
+  return 0.9 * vNorm + 0.1 * Math.sin(Math.PI * vNorm) * Math.cos(Math.PI * uNorm * 0.8);
+}
+
+/**
+ * Raw Angularity shape: 45° wedge face angular tilt along slope sNorm in [-1, 1] + subtle wave.
+ */
+export function rawAngularityShape(sNorm: number, vNorm: number): number {
+  return 0.92 * sNorm + 0.08 * Math.sin(Math.PI * sNorm) * Math.cos(Math.PI * vNorm * 0.8);
 }
 
 /**

@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest';
 import {
   ALL_GDT_SYMBOLS,
   GDT_FORM_SYMBOLS,
+  GDT_ORIENTATION_SYMBOLS,
   GDT_PROFILE_SYMBOLS,
   isGdtFormPass,
   isPointOutOfZone,
   normalizedCircularityShape,
   normalizeFieldToUnit,
+  rawAngularityShape,
   rawCylindricityShape,
   rawFlatnessShape,
+  rawParallelismShape,
+  rawPerpendicularityShape,
   rawProfileLineError,
   rawProfileSurfaceError,
   rawStraightnessShape,
@@ -78,7 +82,7 @@ describe('GD&T Phase 1 Form Tolerances Math & Violation Checks', () => {
     expect(GDT_PROFILE_SYMBOLS.map((s) => s.id)).toEqual(['profileLine', 'profileSurface']);
     expect(GDT_PROFILE_SYMBOLS.map((s) => s.symbol)).toEqual(['⌒', '⌓']);
     expect(GDT_PROFILE_SYMBOLS.every((s) => s.supportsDatum)).toBe(true);
-    expect(ALL_GDT_SYMBOLS.length).toBe(6);
+    expect(ALL_GDT_SYMBOLS.length).toBe(9);
 
     // Check unit normal lengths for Profile of a Line and Profile of a Surface
     for (const x of [-1.8, -0.5, 0, 0.9, 1.8]) {
@@ -108,5 +112,28 @@ describe('GD&T Phase 1 Form Tolerances Math & Violation Checks', () => {
     const surfNorm = normalizeFieldToUnit(surfSamples);
     expect(Math.min(...surfNorm)).toBeCloseTo(-1, 5);
     expect(Math.max(...surfNorm)).toBeCloseTo(1, 5);
+  });
+
+  it('Provides Phase 3 Orientation symbols (∥, ⊥, ∠) requiring Datum A with normalized tilt fields', () => {
+    expect(GDT_ORIENTATION_SYMBOLS.map((s) => s.id)).toEqual([
+      'parallelism',
+      'perpendicularity',
+      'angularity',
+    ]);
+    expect(GDT_ORIENTATION_SYMBOLS.map((s) => s.symbol)).toEqual(['∥', '⊥', '∠']);
+    expect(GDT_ORIENTATION_SYMBOLS.every((s) => s.datumMode === 'required')).toBe(true);
+
+    for (const fn of [rawParallelismShape, rawPerpendicularityShape, rawAngularityShape]) {
+      const samples = new Float32Array(21 * 21);
+      let idx = 0;
+      for (let i = 0; i < 21; i++) {
+        for (let j = 0; j < 21; j++) {
+          samples[idx++] = fn((i / 20) * 2 - 1, (j / 20) * 2 - 1);
+        }
+      }
+      const norm = normalizeFieldToUnit(samples);
+      expect(Math.min(...norm)).toBeCloseTo(-1, 5);
+      expect(Math.max(...norm)).toBeCloseTo(1, 5);
+    }
   });
 });
