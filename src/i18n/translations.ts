@@ -238,12 +238,20 @@ export interface Translations {
     categoryProfile: string;
     categoryOrientation: string;
     categoryLocation: string;
+    categoryRunout: string;
     noDatumBadge: string;
     datumActiveBadge: string;
     datumRequiredBadge: string;
+    datumAxisRequiredBadge: string;
     datumRequiredGenericBadge: string;
     orientationDatumNote: string;
     locationDatumNote: string;
+    runoutDatumNote: string;
+    spinPlay: string;
+    spinPause: string;
+    dialHudTitle: string;
+    dialInstantLabel: string;
+    dialTirLabel: string;
     referenceLabel: string;
     refFree: string;
     refDatumA: string;
@@ -742,20 +750,29 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     gdt3d: {
       title: 'Interactive 3D GD&T Visualizer',
-      subtitle: 'Form, Profile, Orientation & Location Tolerances — orbit, zoom, and inspect real-time error vs. cyan tolerance zones',
+      subtitle: 'Complete 14-Symbol Suite (Form, Profile, Orientation, Location & Runout) — orbit, zoom, and inspect real-time tolerance zones',
       standardRef: 'ISO 1101 · ASME Y14.5',
       categoryForm: 'Form',
       categoryProfile: 'Profile',
       categoryOrientation: 'Orientation',
       categoryLocation: 'Location',
+      categoryRunout: 'Runout',
       noDatumBadge: 'No Datum Required',
       datumActiveBadge: 'Datum A Active',
       datumRequiredBadge: 'Datum A Required',
+      datumAxisRequiredBadge: 'Datum Axis A Required',
       datumRequiredGenericBadge: 'Datum Required',
       orientationDatumNote:
         'Orientation tolerances always require a datum reference: the cyan tolerance zone is strictly locked in angle to Datum A (gold base plane), while floating in height/distance.',
       locationDatumNote:
         'Location tolerances lock both position and orientation of the cyan tolerance zone strictly to the highlighted gold Datum Reference Frame (A / B / C).',
+      runoutDatumNote:
+        'Runout tolerances are dynamic 360° inspection controls around Datum Axis A (gold bearing journal): watch the dial indicator ride the spinning shaft to measure Full Indicator Movement (FIM / TIR).',
+      spinPlay: 'Play 360°',
+      spinPause: 'Pause 360°',
+      dialHudTitle: 'Dial Indicator (FIM / TIR)',
+      dialInstantLabel: 'Live Probe',
+      dialTirLabel: 'TIR',
       referenceLabel: 'Datum Reference',
       refFree: 'Free (Form Only)',
       refDatumA: 'Datum A (Fixed to Base)',
@@ -892,6 +909,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
             'All derived median points of the central slot must lie between two parallel planes separated by {t} mm (±{halfT} mm), strictly centered on Datum Center Plane A.',
           inspectionTip:
             'Inspect on a CMM by probing opposing slot walls against the outer Datum A center plane, or flip the block on a granite surface plate with a height gauge & dial test indicator to measure center-plane offset.',
+        },
+        circularRunout: {
+          name: 'Circular Runout',
+          shortName: 'Circular Runout',
+          zoneSummary: 'Two concentric circles radially separated by t, centered on Datum Axis A',
+          ruleTemplate:
+            'At any single circular cross-section, the full indicator movement (FIM / TIR) during one complete 360° rotation about Datum Axis A must not exceed {t} mm (controls circularity + coaxiality together).',
+          inspectionTip:
+            'Mount Datum Axis A on precision V-blocks or between centers, touch a stationary dial indicator to the measured cross-section, rotate the shaft 360°, and verify TIR ≤ t.',
+        },
+        totalRunout: {
+          name: 'Total Runout',
+          shortName: 'Total Runout',
+          zoneSummary: 'Two coaxial cylinders radially separated by t, coaxial with Datum Axis A',
+          ruleTemplate:
+            'Across the entire cylindrical surface simultaneously, the full indicator movement (FIM / TIR) as the shaft rotates 360° and the probe traverses end-to-end must not exceed {t} mm (controls cylindricity + coaxiality + taper).',
+          inspectionTip:
+            'Mount Datum Axis A in precision centers or a rotary spindle, rotate the part 360° continuously while traversing the dial indicator along the entire axial length, and verify cumulative TIR ≤ t.',
         },
       },
     },
@@ -1354,20 +1389,29 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     gdt3d: {
       title: 'Mô phỏng 3D Dung sai Hình học (GD&T)',
-      subtitle: 'Dung sai Hình dạng, Biên dạng, Hướng & Vị trí — xoay, thu phóng 3D và kiểm tra sai lệch trực quan',
+      subtitle: 'Trọn bộ 14 ký hiệu GD&T (Hình dạng, Biên dạng, Hướng, Vị trí & Độ đảo) — xoay 3D và kiểm tra trực quan',
       standardRef: 'ISO 1101 · TCVN 5906',
       categoryForm: 'Hình dạng',
       categoryProfile: 'Biên dạng',
       categoryOrientation: 'Hướng',
       categoryLocation: 'Vị trí',
+      categoryRunout: 'Độ đảo',
       noDatumBadge: 'Không cần mặt chuẩn',
       datumActiveBadge: 'Đang khóa Chuẩn A',
       datumRequiredBadge: 'Bắt buộc có mặt chuẩn A',
+      datumAxisRequiredBadge: 'Bắt buộc có trục chuẩn A',
       datumRequiredGenericBadge: 'Bắt buộc có chuẩn',
       orientationDatumNote:
         'Dung sai hướng luôn bắt buộc mặt chuẩn: miền dung sai xanh lam bị khóa chặt góc (0° / 90° / 45°) so với Mặt chuẩn A (màu vàng kim).',
       locationDatumNote:
         'Dung sai vị trí khóa chặt cả tọa độ lẫn phương của miền dung sai xanh lam theo Hệ mặt chuẩn màu vàng kim (A / B / C).',
+      runoutDatumNote:
+        'Dung sai độ đảo kiểm soát động khi quay chi tiết 360° quanh Trục chuẩn A (bậc ổ trục màu vàng kim): quan sát đồng hồ so chạy theo bề mặt để đo độ đảo toàn phần (FIM / TIR).',
+      spinPlay: 'Quay 360°',
+      spinPause: 'Dừng 360°',
+      dialHudTitle: 'Đồng hồ so (FIM / TIR)',
+      dialInstantLabel: 'Đầu dò',
+      dialTirLabel: 'TIR',
       referenceLabel: 'Tham chiếu Mặt chuẩn',
       refFree: 'Tự do (Chỉ hình dạng)',
       refDatumA: 'Chuẩn A (Cố định theo đáy)',
@@ -1504,6 +1548,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
             'Mọi điểm trung tâm suy dẫn của rãnh then phải nằm giữa hai mặt phẳng song song cách nhau {t} mm (±{halfT} mm), đối xứng chặt qua Mặt phẳng tâm chuẩn A.',
           inspectionTip:
             'Đo trên máy CMM bằng cách đối chiếu hai thành rãnh với mặt phẳng tâm chuẩn A ngoài, hoặc lật chi tiết trên bàn máp granite kết hợp thước đo cao và đồng hồ so.',
+        },
+        circularRunout: {
+          name: 'Độ đảo hướng tâm đơn',
+          shortName: 'Độ đảo đơn',
+          zoneSummary: 'Hai đường tròn đồng tâm cách nhau t theo bán kính, đặt tại Trục chuẩn A',
+          ruleTemplate:
+            'Tại từng mặt cắt tròn độc lập, biên độ dao động kim đồng hồ so (FIM / TIR) trong một vòng quay 360° quanh Trục chuẩn A không được vượt quá {t} mm (kiểm soát đồng thời độ tròn và độ đồng trục).',
+          inspectionTip:
+            'Gá Trục chuẩn A lên khối V chuẩn hoặc chống hai mũi tâm, đặt đầu đo đồng hồ so cố định tại mặt cắt kiểm tra, quay trục 360° và đảm bảo TIR ≤ t.',
+        },
+        totalRunout: {
+          name: 'Độ đảo toàn phần',
+          shortName: 'Độ đảo toàn phần',
+          zoneSummary: 'Hai mặt trụ đồng trục cách nhau t theo bán kính, đồng trục Trục chuẩn A',
+          ruleTemplate:
+            'Trên toàn bộ bề mặt trụ cùng lúc, biên độ dao động kim đồng hồ so (FIM / TIR) khi quay trục 360° đồng thời tịnh tiến đầu đo dọc suốt chiều dài không được vượt quá {t} mm (kiểm soát độ trụ, độ đồng trục và độ côn).',
+          inspectionTip:
+            'Gá Trục chuẩn A trên hai mũi tâm chính xác hoặc trục chính quay, vừa quay chi tiết 360° liên tục vừa trượt đồng hồ so dọc hết chiều dài mặt trụ và đảm bảo tổng TIR ≤ t.',
         },
       },
     },

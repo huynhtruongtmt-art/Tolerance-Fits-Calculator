@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALL_GDT_SYMBOLS,
+  circularRunoutOffsetMm,
   concentricityMedianOffsetMm,
   GDT_FORM_SYMBOLS,
   GDT_LOCATION_SYMBOLS,
   GDT_ORIENTATION_SYMBOLS,
   GDT_PROFILE_SYMBOLS,
+  GDT_RUNOUT_SYMBOLS,
   isGdtFormPass,
   isPointOutOfZone,
   normalizedCircularityShape,
@@ -20,6 +22,7 @@ import {
   rawProfileSurfaceError,
   rawStraightnessShape,
   symmetryMedianOffsetMm,
+  totalRunoutOffsetMm,
   trueProfileLineNormal,
   trueProfileSurfaceNormal,
 } from './gdtFormMath';
@@ -86,7 +89,7 @@ describe('GD&T Phase 1 Form Tolerances Math & Violation Checks', () => {
     expect(GDT_PROFILE_SYMBOLS.map((s) => s.id)).toEqual(['profileLine', 'profileSurface']);
     expect(GDT_PROFILE_SYMBOLS.map((s) => s.symbol)).toEqual(['⌒', '⌓']);
     expect(GDT_PROFILE_SYMBOLS.every((s) => s.supportsDatum)).toBe(true);
-    expect(ALL_GDT_SYMBOLS.length).toBe(12);
+    expect(ALL_GDT_SYMBOLS.length).toBe(14);
 
     // Check unit normal lengths for Profile of a Line and Profile of a Surface
     for (const x of [-1.8, -0.5, 0, 0.9, 1.8]) {
@@ -167,5 +170,37 @@ describe('GD&T Phase 1 Form Tolerances Math & Violation Checks', () => {
     // Symmetry: max lateral offset at (+1, +1) equals e/2
     expect(symmetryMedianOffsetMm(1, 1, 0.25)).toBeCloseTo(0.125, 6);
     expect(isPointOutOfZone(symmetryMedianOffsetMm(1, 1, 0.42), 0.25)).toBe(true);
+  });
+
+  it('Provides Phase 5 Runout symbols (↗, ⌰) completing all 14 GD&T symbols with exact FIM/TIR', () => {
+    expect(GDT_RUNOUT_SYMBOLS.map((s) => s.id)).toEqual(['circularRunout', 'totalRunout']);
+    expect(GDT_RUNOUT_SYMBOLS.map((s) => s.symbol)).toEqual(['↗', '⌰']);
+    expect(GDT_RUNOUT_SYMBOLS.every((s) => s.datumMode === 'required')).toBe(true);
+    expect(ALL_GDT_SYMBOLS.length).toBe(14);
+
+    // Circular Runout peak-to-valley FIM over 360° equals exact errorMm (0.25 mm)
+    let cMin = Infinity;
+    let cMax = -Infinity;
+    for (let i = 0; i < 720; i++) {
+      const val = circularRunoutOffsetMm((i / 720) * Math.PI * 2, 0.25);
+      if (val < cMin) cMin = val;
+      if (val > cMax) cMax = val;
+    }
+    expect(cMax - cMin).toBeCloseTo(0.25, 3);
+    expect(cMax).toBeCloseTo(0.125, 3);
+    expect(cMin).toBeCloseTo(-0.125, 3);
+
+    // Total Runout peak-to-valley FIM over full cylinder equals exact errorMm (0.42 mm)
+    let tMin = Infinity;
+    let tMax = -Infinity;
+    for (const xNorm of [-1, 0, 1]) {
+      for (let i = 0; i < 720; i++) {
+        const val = totalRunoutOffsetMm((i / 720) * Math.PI * 2, xNorm, 0.42);
+        if (val < tMin) tMin = val;
+        if (val > tMax) tMax = val;
+      }
+    }
+    expect(tMax - tMin).toBeCloseTo(0.42, 3);
+    expect(isPointOutOfZone(tMax, 0.25)).toBe(true);
   });
 });

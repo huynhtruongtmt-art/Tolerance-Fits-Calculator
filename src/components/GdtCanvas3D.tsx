@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   ALL_GDT_SYMBOLS,
+  circularRunoutOffsetMm,
   concentricityMedianOffsetMm,
   isPointOutOfZone,
   normalizedCircularityShape,
@@ -17,6 +18,7 @@ import {
   rawProfileSurfaceError,
   rawStraightnessShape,
   symmetryMedianOffsetMm,
+  totalRunoutOffsetMm,
   trueProfileLineNormal,
   trueProfileLineY,
   trueProfileSurfaceNormal,
@@ -24,20 +26,29 @@ import {
   type GdtFormType,
 } from '../utils/gdtFormMath';
 
+export interface RunoutLiveReading {
+  instantMm: number;
+  angleDeg: number;
+  axialNorm: number;
+}
+
 interface GdtCanvas3DProps {
   formType: GdtFormType;
   toleranceMm: number;
   errorMm: number;
   useDatumA: boolean;
+  spinActive: boolean;
   autoRotate: boolean;
   resetSignal: number;
   isDark: boolean;
   webglFallbackText: string;
+  onRunoutReading?: (reading: RunoutLiveReading) => void;
 }
 
 interface FormSceneController {
   group: THREE.Group;
   update: (toleranceMm: number, errorMm: number, useDatumA: boolean) => void;
+  tick?: (dtSec: number, spinActive: boolean) => RunoutLiveReading | null;
 }
 
 // Exaggerated visual scale (world units per mm) for crystal-clear 3D comprehension
@@ -2620,15 +2631,609 @@ function buildSymmetryScene(): FormSceneController {
   return { group, update };
 }
 
+/**
+ * Stylized 3D Mechanical Dial Indicator (Đồng hồ so) with metallic housing,
+ * crisp CanvasTexture graduated face, live rotating red needle, and plunging contact probe.
+ */
+function createDialIndicatorAssembly() {
+  const root = new THREE.Group();
+
+  // Upper dial housing (fixed relative to indicator mount)
+  const housingGroup = new THREE.Group();
+  const housingY = 0.98;
+  housingGroup.position.y = housingY;
+  root.add(housingGroup);
+
+  const bezelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.18, 48);
+  bezelGeo.rotateX(Math.PI / 2);
+  const bezelMat = new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    metalness: 0.72,
+    roughness: 0.28,
+  });
+  housingGroup.add(new THREE.Mesh(bezelGeo, bezelMat));
+
+  // Silver bezel rim ring
+  const rimGeo = new THREE.TorusGeometry(0.41, 0.032, 12, 48);
+  const rimMat = new THREE.MeshStandardMaterial({
+    color: 0xe2e8f0,
+    metalness: 0.85,
+    roughness: 0.2,
+  });
+  const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+  rimMesh.position.z = 0.09;
+  housingGroup.add(rimMesh);
+
+  // Crisp graduated dial face using CanvasTexture
+  if (typeof document !== 'undefined') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(128, 128, 120, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Graduated ticks
+      for (let i = 0; i < 40; i++) {
+        const a = (i / 40) * Math.PI * 2 - Math.PI / 2;
+        const isMajor = i % 5 === 0;
+        const r1 = isMajor ? 88 : 98;
+        const r2 = 114;
+        ctx.strokeStyle = isMajor ? '#0f172a' : '#64748b';
+        ctx.lineWidth = isMajor ? 4 : 2;
+        ctx.beginPath();
+        ctx.moveTo(128 + Math.cos(a) * r1, 128 + Math.sin(a) * r1);
+        ctx.lineTo(128 + Math.cos(a) * r2, 128 + Math.sin(a) * r2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#0284c7';
+      ctx.font = 'bold 24px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('0.01', 128, 174);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const faceGeo = new THREE.CircleGeometry(0.38, 48);
+      const faceMat = new THREE.MeshBasicMaterial({ map: tex });
+      const faceMesh = new THREE.Mesh(faceGeo, faceMat);
+      faceMesh.position.z = 0.095;
+      housingGroup.add(faceMesh);
+    }
+  }
+
+  // Live rotating red dial needle pivoted at face center
+  const needlePivot = new THREE.Group();
+  needlePivot.position.z = 0.11;
+  const needleGeo = new THREE.BoxGeometry(0.028, 0.3, 0.012);
+  needleGeo.translate(0, 0.12, 0);
+  const needleMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+  needlePivot.add(new THREE.Mesh(needleGeo, needleMat));
+  const hubGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.025, 16);
+  hubGeo.rotateX(Math.PI / 2);
+  needlePivot.add(new THREE.Mesh(hubGeo, bezelMat));
+  housingGroup.add(needlePivot);
+
+  // Outer fixed guide sleeve below dial body
+  const sleeveGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.42, 24);
+  const sleeveMesh = new THREE.Mesh(sleeveGeo, rimMat);
+  sleeveMesh.position.y = housingY - 0.56;
+  root.add(sleeveMesh);
+
+  // Moving plunger stem + contact ball tip (its local y = 0 is the exact bottom contact point!)
+  const plungerGroup = new THREE.Group();
+  const tipR = 0.055;
+  const tipGeo = new THREE.SphereGeometry(tipR, 20, 20);
+  const tipMat = new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    emissive: 0x0369a1,
+    metalness: 0.4,
+    roughness: 0.2,
+  });
+  const tipMesh = new THREE.Mesh(tipGeo, tipMat);
+  tipMesh.position.y = tipR;
+  plungerGroup.add(tipMesh);
+
+  const stemH = 0.78;
+  const stemGeo = new THREE.CylinderGeometry(0.042, 0.042, stemH, 20);
+  const stemMesh = new THREE.Mesh(stemGeo, rimMat);
+  stemMesh.position.y = tipR * 2 + stemH / 2;
+  plungerGroup.add(stemMesh);
+  root.add(plungerGroup);
+
+  const setContactY = (worldContactY: number, signedReadingMm: number, outOfZone: boolean) => {
+    plungerGroup.position.y = worldContactY;
+    // Swing needle proportionally to signed surface displacement (full ±0.30 mm ≈ ±135°)
+    needlePivot.rotation.z = -(signedReadingMm / 0.3) * (Math.PI * 0.72);
+    tipMat.color.setHex(outOfZone ? 0xef4444 : 0x38bdf8);
+    tipMat.emissive.setHex(outOfZone ? 0x7f1d1d : 0x0369a1);
+  };
+
+  return { root, setContactY };
+}
+
+/**
+ * Shared stepped Datum Axis A bearing journal + dashed golden axis centerline for Runout scenes.
+ */
+function buildRunoutDatumBase(xStep: number, baseR: number, baseL: number, measuredL: number): THREE.Group {
+  const g = new THREE.Group();
+
+  // Bearing journal (Datum Axis A) in warm metallic amber/gold
+  const baseGeo = new THREE.CylinderGeometry(baseR, baseR, baseL, 64);
+  baseGeo.rotateZ(Math.PI / 2);
+  const baseMat = new THREE.MeshStandardMaterial({
+    color: 0xc28123,
+    metalness: 0.65,
+    roughness: 0.3,
+  });
+  const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+  baseMesh.position.x = xStep - baseL / 2;
+  g.add(baseMesh);
+
+  // Subtle gold end rings on Datum journal
+  const goldLineMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.95 });
+  for (const xPos of [xStep - baseL, xStep]) {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 64; i++) {
+      const th = (i / 64) * Math.PI * 2;
+      pts.push(new THREE.Vector3(xPos, Math.cos(th) * baseR, Math.sin(th) * baseR));
+    }
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), goldLineMat));
+  }
+
+  // Dashed Golden Datum Axis A centerline through full assembly
+  const axisGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(xStep - baseL - 0.35, 0, 0),
+    new THREE.Vector3(xStep + measuredL + 0.45, 0, 0),
+  ]);
+  const axisMat = new THREE.LineDashedMaterial({
+    color: 0xfbbf24,
+    dashSize: 0.14,
+    gapSize: 0.08,
+    transparent: true,
+    opacity: 0.95,
+  });
+  const axisLine = new THREE.Line(axisGeo, axisMat);
+  axisLine.computeLineDistances();
+  g.add(axisLine);
+
+  const badge = createCanvasLabelSprite('DATUM A', '#fbbf24', '#fbbf24', 1.12, 0.36);
+  if (badge) {
+    badge.position.set(xStep - baseL / 2, -baseR - 0.36, 0);
+    g.add(badge);
+  }
+
+  return g;
+}
+
+/**
+ * 13. CIRCULAR RUNOUT (↗): Rotating stepped shaft around Datum Axis A (gold),
+ *     highlighted 2D cross-section ring inside two concentric cyan circles,
+ *     and stationary 3D dial indicator riding the rotating surface in real time.
+ */
+function buildCircularRunoutScene(): FormSceneController {
+  const group = new THREE.Group();
+  const xStep = -0.35;
+  const baseR = 0.78;
+  const baseL = 1.65;
+  const measR = 1.12;
+  const measL = 2.35;
+  const xSlice = xStep + measL * 0.55;
+
+  // Static Datum Axis A journal & golden centerline
+  group.add(buildRunoutDatumBase(xStep, baseR, baseL, measL));
+
+  // Rotating shaft group (spins 360° around X-axis = Datum Axis A!)
+  const spinGroup = new THREE.Group();
+  group.add(spinGroup);
+
+  // Subtle machined keyway notch on the gold Datum bearing so user clearly sees 360° spin
+  const spinMarkerGeo = new THREE.BoxGeometry(baseL * 0.72, 0.06, 0.12);
+  const spinMarkerMat = new THREE.MeshStandardMaterial({
+    color: 0xfef08a,
+    metalness: 0.4,
+    roughness: 0.3,
+  });
+  const spinMarker = new THREE.Mesh(spinMarkerGeo, spinMarkerMat);
+  spinMarker.position.set(xStep - baseL / 2, baseR + 0.01, 0);
+  spinGroup.add(spinMarker);
+
+  // Deformed measured cylindrical section (rotates with spinGroup)
+  const segRadial = 96;
+  const segAxial = 18;
+  const cols = segRadial + 1;
+  const rows = segAxial + 1;
+  const vCount = cols * rows;
+  const cylPos = new Float32Array(vCount * 3);
+  const cylIdx: number[] = [];
+  for (let ix = 0; ix < segAxial; ix++) {
+    for (let ir = 0; ir < segRadial; ir++) {
+      const a = ix * cols + ir;
+      const b = a + 1;
+      const c = a + cols;
+      const d = c + 1;
+      cylIdx.push(a, b, c, b, d, c);
+    }
+  }
+  const cylGeo = new THREE.BufferGeometry();
+  const cylPosAttr = new THREE.BufferAttribute(cylPos, 3);
+  cylGeo.setAttribute('position', cylPosAttr);
+  cylGeo.setIndex(cylIdx);
+  const cylMat = new THREE.MeshStandardMaterial({
+    color: 0x7c8ea3,
+    metalness: 0.62,
+    roughness: 0.32,
+    transparent: true,
+    opacity: 0.68,
+    side: THREE.DoubleSide,
+  });
+  spinGroup.add(new THREE.Mesh(cylGeo, cylMat));
+
+  // Highlighted vertex-colored 3D cross-section profile ring at x = xSlice (rotates with spinGroup!)
+  const ringSegTheta = 160;
+  const segTube = 12;
+  const tubeR = 0.048;
+  const rVCount = ringSegTheta * segTube;
+  const rPos = new Float32Array(rVCount * 3);
+  const rCol = new Float32Array(rVCount * 3);
+  const rIdx: number[] = [];
+  for (let i = 0; i < ringSegTheta; i++) {
+    const ni = (i + 1) % ringSegTheta;
+    for (let j = 0; j < segTube; j++) {
+      const nj = (j + 1) % segTube;
+      const a = i * segTube + j;
+      const b = ni * segTube + j;
+      const c = ni * segTube + nj;
+      const d = i * segTube + nj;
+      rIdx.push(a, b, d, b, c, d);
+    }
+  }
+  const ringGeo = new THREE.BufferGeometry();
+  const ringPosAttr = new THREE.BufferAttribute(rPos, 3);
+  const ringColAttr = new THREE.BufferAttribute(rCol, 3);
+  ringGeo.setAttribute('position', ringPosAttr);
+  ringGeo.setAttribute('color', ringColAttr);
+  ringGeo.setIndex(rIdx);
+  const ringMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    metalness: 0.25,
+    roughness: 0.28,
+  });
+  spinGroup.add(new THREE.Mesh(ringGeo, ringMat));
+
+  // Static Tolerance Zone at x = xSlice: two concentric translucent cyan circles + annular ring
+  const annSegs = 128;
+  const annPos = new Float32Array((annSegs + 1) * 2 * 3);
+  const annIdx: number[] = [];
+  for (let i = 0; i < annSegs; i++) {
+    const a = i * 2;
+    const b = a + 1;
+    const c = a + 2;
+    const d = a + 3;
+    annIdx.push(a, b, c, b, d, c);
+  }
+  const annGeo = new THREE.BufferGeometry();
+  const annPosAttr = new THREE.BufferAttribute(annPos, 3);
+  annGeo.setAttribute('position', annPosAttr);
+  annGeo.setIndex(annIdx);
+  const annMat = new THREE.MeshBasicMaterial({
+    color: COL_CYAN,
+    transparent: true,
+    opacity: 0.24,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  group.add(new THREE.Mesh(annGeo, annMat));
+
+  const createYZCircle = () => {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= annSegs; i++) {
+      const th = (i / annSegs) * Math.PI * 2;
+      pts.push(new THREE.Vector3(0, Math.sin(th), Math.cos(th)));
+    }
+    const g = new THREE.BufferGeometry().setFromPoints(pts);
+    const m = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.96 });
+    const line = new THREE.Line(g, m);
+    line.position.x = xSlice;
+    return line;
+  };
+  const innerCircle = createYZCircle();
+  const outerCircle = createYZCircle();
+  group.add(innerCircle, outerCircle);
+
+  // Stationary 3D Dial Indicator positioned above x = xSlice
+  const dial = createDialIndicatorAssembly();
+  dial.root.position.set(xSlice, 0.95, 0);
+  group.add(dial.root);
+
+  let curT = 0.25;
+  let curE = 0.18;
+  let spinAngle = 0;
+
+  const updateProbe = () => {
+    // World top (+Y) corresponds to angle π/2 in YZ plane (y = R*sin θ, z = R*cos θ).
+    // Rotating spinGroup by +spinAngle around X maps local θ to world θ_world = θ + spinAngle
+    // (wait: Three.js rotation.x rotates +Y toward +Z: y' = y cos φ - z sin φ, z' = y sin φ + z cos φ
+    //  so sin(θ') = sin(θ)cos φ - cos(θ)sin φ = sin(θ - φ) => θ_world = θ_local - φ => θ_local = π/2 + φ!)
+    const thetaLocalAtTop = Math.PI / 2 + spinAngle;
+    const instantMm = circularRunoutOffsetMm(thetaLocalAtTop, curE);
+    const contactWorldY = measR + instantMm * VISUAL_SCALE - 0.95; // relative to dial.root.y = 0.95
+    dial.setContactY(contactWorldY, instantMm, isPointOutOfZone(instantMm, curT));
+    return {
+      instantMm,
+      angleDeg: ((spinAngle * 180) / Math.PI) % 360,
+      axialNorm: 0,
+    };
+  };
+
+  const update = (toleranceMm: number, errorMm: number) => {
+    curT = toleranceMm;
+    curE = errorMm;
+
+    // Update deformed cylinder surface (uniform axially, eccentric + oval radially)
+    for (let ix = 0; ix < rows; ix++) {
+      const x = xStep + (measL * ix) / segAxial;
+      for (let ir = 0; ir < cols; ir++) {
+        const theta = (ir / segRadial) * Math.PI * 2;
+        const r = measR + circularRunoutOffsetMm(theta, errorMm) * VISUAL_SCALE;
+        const idx = ix * cols + ir;
+        cylPosAttr.setXYZ(idx, x, Math.sin(theta) * r, Math.cos(theta) * r);
+      }
+    }
+    cylPosAttr.needsUpdate = true;
+    cylGeo.computeVertexNormals();
+
+    // Update highlighted cross-section ring & red violation colors
+    for (let i = 0; i < ringSegTheta; i++) {
+      const theta = (i / ringSegTheta) * Math.PI * 2;
+      const signedMm = circularRunoutOffsetMm(theta, errorMm);
+      const r = measR + signedMm * VISUAL_SCALE;
+      const sinT = Math.sin(theta);
+      const cosT = Math.cos(theta);
+      const out = isPointOutOfZone(signedMm, toleranceMm);
+      const col = out ? COL_RED : COL_EMERALD;
+
+      for (let j = 0; j < segTube; j++) {
+        const phi = (j / segTube) * Math.PI * 2;
+        const radOff = Math.cos(phi) * tubeR;
+        const xOff = Math.sin(phi) * tubeR;
+        const idx = i * segTube + j;
+        ringPosAttr.setXYZ(idx, xSlice + xOff, (r + radOff) * sinT, (r + radOff) * cosT);
+        ringColAttr.setXYZ(idx, col.r, col.g, col.b);
+      }
+    }
+    ringPosAttr.needsUpdate = true;
+    ringColAttr.needsUpdate = true;
+    ringGeo.computeVertexNormals();
+
+    // Update concentric cyan circles & annular zone at x = xSlice
+    const halfZoneWorld = (toleranceMm / 2) * VISUAL_SCALE;
+    const rIn = Math.max(0.2, measR - halfZoneWorld);
+    const rOut = measR + halfZoneWorld;
+    innerCircle.scale.set(1, rIn, rIn);
+    outerCircle.scale.set(1, rOut, rOut);
+
+    for (let i = 0; i <= annSegs; i++) {
+      const th = (i / annSegs) * Math.PI * 2;
+      const s = Math.sin(th);
+      const c = Math.cos(th);
+      annPosAttr.setXYZ(i * 2, xSlice, rIn * s, rIn * c);
+      annPosAttr.setXYZ(i * 2 + 1, xSlice, rOut * s, rOut * c);
+    }
+    annPosAttr.needsUpdate = true;
+
+    updateProbe();
+  };
+
+  const tick = (dtSec: number, spinActive: boolean): RunoutLiveReading => {
+    if (spinActive) {
+      spinAngle = (spinAngle + dtSec * 1.35) % (Math.PI * 2);
+      spinGroup.rotation.x = spinAngle;
+    }
+    return updateProbe();
+  };
+
+  return { group, update, tick };
+}
+
+/**
+ * 14. TOTAL RUNOUT (⌰): Full 3D rotating cylinder simultaneously exhibiting eccentricity,
+ *     ovality, and axial taper inside two coaxial translucent cyan cylindrical shells,
+ *     with a 3D dial indicator traversing smoothly along the full length as the shaft spins 360°.
+ */
+function buildTotalRunoutScene(): FormSceneController {
+  const group = new THREE.Group();
+  const xStep = -0.35;
+  const baseR = 0.78;
+  const baseL = 1.65;
+  const measR = 1.1;
+  const measL = 2.4;
+
+  // Static Datum Axis A journal & golden centerline
+  group.add(buildRunoutDatumBase(xStep, baseR, baseL, measL));
+
+  // Rotating shaft group
+  const spinGroup = new THREE.Group();
+  group.add(spinGroup);
+
+  // Spin reference key on Datum journal so rotation is immediately clear
+  const spinMarkerGeo = new THREE.BoxGeometry(baseL * 0.72, 0.06, 0.12);
+  const spinMarkerMat = new THREE.MeshStandardMaterial({
+    color: 0xfef08a,
+    metalness: 0.4,
+    roughness: 0.3,
+  });
+  const spinMarker = new THREE.Mesh(spinMarkerGeo, spinMarkerMat);
+  spinMarker.position.set(xStep - baseL / 2, baseR + 0.01, 0);
+  spinGroup.add(spinMarker);
+
+  // Full 3D vertex-colored deformable measured cylinder
+  const segRadial = 92;
+  const segAxial = 44;
+  const cols = segRadial + 1;
+  const rows = segAxial + 1;
+  const vCount = cols * rows;
+  const cylPos = new Float32Array(vCount * 3);
+  const cylCol = new Float32Array(vCount * 3);
+  const cylIdx: number[] = [];
+  for (let ix = 0; ix < segAxial; ix++) {
+    for (let ir = 0; ir < segRadial; ir++) {
+      const a = ix * cols + ir;
+      const b = a + 1;
+      const c = a + cols;
+      const d = c + 1;
+      cylIdx.push(a, b, c, b, d, c);
+    }
+  }
+  const cylGeo = new THREE.BufferGeometry();
+  const cylPosAttr = new THREE.BufferAttribute(cylPos, 3);
+  const cylColAttr = new THREE.BufferAttribute(cylCol, 3);
+  cylGeo.setAttribute('position', cylPosAttr);
+  cylGeo.setAttribute('color', cylColAttr);
+  cylGeo.setIndex(cylIdx);
+  const cylMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    metalness: 0.42,
+    roughness: 0.32,
+    side: THREE.DoubleSide,
+  });
+  spinGroup.add(new THREE.Mesh(cylGeo, cylMat));
+
+  // Right end cap closing the rotating cylinder
+  const capPos = new Float32Array((segRadial + 2) * 3);
+  const capIdx: number[] = [];
+  for (let ir = 0; ir < segRadial; ir++) {
+    capIdx.push(0, ir + 1, ir + 2);
+  }
+  const capGeo = new THREE.BufferGeometry();
+  const capPosAttr = new THREE.BufferAttribute(capPos, 3);
+  capGeo.setAttribute('position', capPosAttr);
+  capGeo.setIndex(capIdx);
+  const capMat = new THREE.MeshStandardMaterial({
+    color: 0x64748b,
+    metalness: 0.58,
+    roughness: 0.36,
+    side: THREE.DoubleSide,
+  });
+  spinGroup.add(new THREE.Mesh(capGeo, capMat));
+
+  // Two static coaxial translucent cyan cylindrical shells enclosing the full measured surface
+  const innerShell = createCyanCylindricalZone(measL + 0.14, 'x', 0.11);
+  const outerShell = createCyanCylindricalZone(measL + 0.14, 'x', 0.16);
+  innerShell.position.x = xStep + measL / 2;
+  outerShell.position.x = xStep + measL / 2;
+  group.add(innerShell, outerShell);
+
+  // Traversing 3D Dial Indicator riding smoothly back & forth along X
+  const dial = createDialIndicatorAssembly();
+  dial.root.position.set(xStep + measL / 2, 0.95, 0);
+  group.add(dial.root);
+
+  // Subtle horizontal traverse rail above dial indicator to visualize axial sweep
+  const railGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(xStep + 0.1, 2.35, 0),
+    new THREE.Vector3(xStep + measL - 0.1, 2.35, 0),
+  ]);
+  const railMat = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.65 });
+  group.add(new THREE.Line(railGeo, railMat));
+
+  const tmpColor = new THREE.Color();
+  let curT = 0.25;
+  let curE = 0.18;
+  let spinAngle = 0;
+  let sweepPhase = 0;
+
+  const updateProbe = (): RunoutLiveReading => {
+    const xNorm = Math.sin(sweepPhase) * 0.92; // smoothly sweeps [-0.92, +0.92] along cylinder
+    const worldX = xStep + measL * ((xNorm + 1) / 2);
+    dial.root.position.x = worldX;
+
+    const thetaLocalAtTop = Math.PI / 2 + spinAngle;
+    const instantMm = totalRunoutOffsetMm(thetaLocalAtTop, xNorm, curE);
+    const contactWorldY = measR + instantMm * VISUAL_SCALE - 0.95;
+    dial.setContactY(contactWorldY, instantMm, isPointOutOfZone(instantMm, curT));
+
+    return {
+      instantMm,
+      angleDeg: ((spinAngle * 180) / Math.PI) % 360,
+      axialNorm: xNorm,
+    };
+  };
+
+  const update = (toleranceMm: number, errorMm: number) => {
+    curT = toleranceMm;
+    curE = errorMm;
+    const halfT = toleranceMm / 2;
+
+    for (let ix = 0; ix < rows; ix++) {
+      const xNorm = (ix / segAxial) * 2 - 1;
+      const x = xStep + (measL * ix) / segAxial;
+      for (let ir = 0; ir < cols; ir++) {
+        const theta = (ir / segRadial) * Math.PI * 2;
+        const signedMm = totalRunoutOffsetMm(theta, xNorm, errorMm);
+        const r = measR + signedMm * VISUAL_SCALE;
+        const idx = ix * cols + ir;
+        cylPosAttr.setXYZ(idx, x, Math.sin(theta) * r, Math.cos(theta) * r);
+
+        if (isPointOutOfZone(signedMm, toleranceMm)) {
+          cylColAttr.setXYZ(idx, COL_RED.r, COL_RED.g, COL_RED.b);
+        } else {
+          const proximity = halfT > 0 ? Math.min(1, Math.abs(signedMm) / halfT) : 0;
+          tmpColor.copy(COL_STEEL_BASE).lerp(COL_STEEL_TINT, 0.16 + 0.3 * proximity);
+          cylColAttr.setXYZ(idx, tmpColor.r, tmpColor.g, tmpColor.b);
+        }
+      }
+    }
+    cylPosAttr.needsUpdate = true;
+    cylColAttr.needsUpdate = true;
+    cylGeo.computeVertexNormals();
+
+    // Update right end cap perimeter
+    const xEnd = xStep + measL;
+    capPosAttr.setXYZ(0, xEnd, 0, 0);
+    for (let ir = 0; ir <= segRadial; ir++) {
+      const vi = segAxial * cols + ir;
+      capPosAttr.setXYZ(ir + 1, xEnd, cylPosAttr.getY(vi), cylPosAttr.getZ(vi));
+    }
+    capPosAttr.needsUpdate = true;
+    capGeo.computeVertexNormals();
+
+    // Scale inner & outer coaxial cyan shells
+    const halfZoneWorld = halfT * VISUAL_SCALE;
+    const rIn = Math.max(0.25, measR - halfZoneWorld);
+    const rOut = measR + halfZoneWorld;
+    innerShell.scale.set(rIn, 1, rIn);
+    outerShell.scale.set(rOut, 1, rOut);
+
+    updateProbe();
+  };
+
+  const tick = (dtSec: number, spinActive: boolean): RunoutLiveReading => {
+    if (spinActive) {
+      spinAngle = (spinAngle + dtSec * 1.35) % (Math.PI * 2);
+      sweepPhase = (sweepPhase + dtSec * 0.48) % (Math.PI * 2);
+      spinGroup.rotation.x = spinAngle;
+    }
+    return updateProbe();
+  };
+
+  return { group, update, tick };
+}
+
 export const GdtCanvas3D: React.FC<GdtCanvas3DProps> = ({
   formType,
   toleranceMm,
   errorMm,
   useDatumA,
+  spinActive,
   autoRotate,
   resetSignal,
   isDark,
   webglFallbackText,
+  onRunoutReading,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [webglError, setWebglError] = useState<boolean>(false);
@@ -2638,8 +3243,10 @@ export const GdtCanvas3D: React.FC<GdtCanvas3DProps> = ({
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const controllerRef = useRef<FormSceneController | null>(null);
-  const latestParamsRef = useRef({ toleranceMm, errorMm, useDatumA });
-  latestParamsRef.current = { toleranceMm, errorMm, useDatumA };
+  const latestParamsRef = useRef({ toleranceMm, errorMm, useDatumA, spinActive });
+  latestParamsRef.current = { toleranceMm, errorMm, useDatumA, spinActive };
+  const onRunoutRef = useRef(onRunoutReading);
+  onRunoutRef.current = onRunoutReading;
 
   // 1. Initialize Three.js renderer, scene, lights, OrbitControls, and ResizeObserver
   useEffect(() => {
@@ -2721,12 +3328,25 @@ export const GdtCanvas3D: React.FC<GdtCanvas3DProps> = ({
     resizeObserver.observe(container);
 
     let rafId = 0;
-    const animate = () => {
+    let lastTime = performance.now();
+    let lastHudEmit = 0;
+    const animate = (now: number) => {
       rafId = window.requestAnimationFrame(animate);
+      const dtSec = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+      lastTime = now;
+
+      if (controllerRef.current?.tick) {
+        const reading = controllerRef.current.tick(dtSec, latestParamsRef.current.spinActive);
+        if (reading && onRunoutRef.current && now - lastHudEmit > 55) {
+          lastHudEmit = now;
+          onRunoutRef.current(reading);
+        }
+      }
+
       controls.update();
       renderer.render(scene, camera);
     };
-    animate();
+    rafId = window.requestAnimationFrame(animate);
 
     return () => {
       window.cancelAnimationFrame(rafId);
@@ -2812,6 +3432,12 @@ export const GdtCanvas3D: React.FC<GdtCanvas3DProps> = ({
         break;
       case 'symmetry':
         nextController = buildSymmetryScene();
+        break;
+      case 'circularRunout':
+        nextController = buildCircularRunoutScene();
+        break;
+      case 'totalRunout':
+        nextController = buildTotalRunoutScene();
         break;
     }
 

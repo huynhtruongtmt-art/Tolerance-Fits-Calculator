@@ -8,7 +8,7 @@
  * guarantees an exact peak-to-valley error of `e` (mm) centered inside ±(t / 2).
  */
 
-export type GdtCategory = 'form' | 'profile' | 'orientation' | 'location';
+export type GdtCategory = 'form' | 'profile' | 'orientation' | 'location' | 'runout';
 
 export type GdtDatumMode = 'none' | 'optional' | 'required';
 
@@ -24,7 +24,9 @@ export type GdtFormType =
   | 'angularity'
   | 'position'
   | 'concentricity'
-  | 'symmetry';
+  | 'symmetry'
+  | 'circularRunout'
+  | 'totalRunout';
 
 export interface GdtSymbolMeta {
   id: GdtFormType;
@@ -184,11 +186,37 @@ export const GDT_LOCATION_SYMBOLS: GdtSymbolMeta[] = [
   },
 ];
 
+export const GDT_RUNOUT_SYMBOLS: GdtSymbolMeta[] = [
+  {
+    id: 'circularRunout',
+    category: 'runout',
+    symbol: '↗',
+    isoCode: 'ISO 1101 · 17.13',
+    datumMode: 'required',
+    supportsDatum: true,
+    hasDiameterZone: false,
+    datums: ['A'],
+    defaultCameraPos: [3.8, 2.6, 6.4],
+  },
+  {
+    id: 'totalRunout',
+    category: 'runout',
+    symbol: '⌰',
+    isoCode: 'ISO 1101 · 17.14',
+    datumMode: 'required',
+    supportsDatum: true,
+    hasDiameterZone: false,
+    datums: ['A'],
+    defaultCameraPos: [4.1, 2.7, 6.5],
+  },
+];
+
 export const ALL_GDT_SYMBOLS: GdtSymbolMeta[] = [
   ...GDT_FORM_SYMBOLS,
   ...GDT_PROFILE_SYMBOLS,
   ...GDT_ORIENTATION_SYMBOLS,
   ...GDT_LOCATION_SYMBOLS,
+  ...GDT_RUNOUT_SYMBOLS,
 ];
 
 /**
@@ -350,6 +378,34 @@ export function concentricityMedianOffsetMm(
  */
 export function symmetryMedianOffsetMm(uNorm: number, vNorm: number, errorMm: number): number {
   return (errorMm / 2) * (0.78 + 0.16 * uNorm + 0.06 * vNorm);
+}
+
+/**
+ * Circular Runout (↗): exact radial deviation (mm) around Datum Axis A at local angle thetaLocal.
+ * Combines eccentricity (cos θ) + ovality (cos 2θ), analytically normalized to [-1, +1]
+ * so peak-to-valley FIM / TIR over 360° equals exact `errorMm`.
+ */
+export function circularRunoutOffsetMm(thetaLocal: number, errorMm: number): number {
+  const raw = 0.72 * Math.cos(thetaLocal) + 0.28 * Math.cos(2 * thetaLocal);
+  // Exact extrema: max = +1.0 at cosθ = 1; min = -0.51142857 at cosθ = -9/14
+  const minVal = -0.5114285714285715;
+  const maxVal = 1.0;
+  const norm = (raw - (maxVal + minVal) / 2) / ((maxVal - minVal) / 2);
+  return (errorMm / 2) * norm;
+}
+
+/**
+ * Total Runout (⌰): exact radial deviation (mm) across full cylinder at (thetaLocal, xNorm in [-1, 1]).
+ * Combines eccentricity + ovality + axial taper, analytically normalized to [-1, +1]
+ * so full-surface FIM / TIR equals exact `errorMm`.
+ */
+export function totalRunoutOffsetMm(thetaLocal: number, xNorm: number, errorMm: number): number {
+  const raw = 0.5 * Math.cos(thetaLocal) + 0.2 * Math.cos(2 * thetaLocal) + 0.3 * xNorm;
+  // Exact extrema: max = +1.0 at (cosθ = 1, xNorm = +1); min = -0.65625 at (cosθ = -0.625, xNorm = -1)
+  const minVal = -0.65625;
+  const maxVal = 1.0;
+  const norm = (raw - (maxVal + minVal) / 2) / ((maxVal - minVal) / 2);
+  return (errorMm / 2) * norm;
 }
 
 /**

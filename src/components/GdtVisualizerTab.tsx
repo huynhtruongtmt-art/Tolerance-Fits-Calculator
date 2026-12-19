@@ -3,9 +3,11 @@ import {
   Box,
   CheckCircle2,
   Eye,
+  Gauge,
   Info,
   Pause,
   Play,
+  RefreshCw,
   RotateCcw,
   Wrench,
   XCircle,
@@ -16,12 +18,14 @@ import {
   GDT_LOCATION_SYMBOLS,
   GDT_ORIENTATION_SYMBOLS,
   GDT_PROFILE_SYMBOLS,
+  GDT_RUNOUT_SYMBOLS,
   isGdtFormPass,
+  isPointOutOfZone,
   type GdtCategory,
   type GdtFormType,
 } from '../utils/gdtFormMath';
 import type { Translations } from '../i18n/translations';
-import { GdtCanvas3D } from './GdtCanvas3D';
+import { GdtCanvas3D, type RunoutLiveReading } from './GdtCanvas3D';
 
 interface GdtVisualizerTabProps {
   isDark: boolean;
@@ -37,12 +41,19 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
   const [useDatumA, setUseDatumA] = useState<boolean>(false);
   const [toleranceMm, setToleranceMm] = useState<number>(0.25);
   const [errorMm, setErrorMm] = useState<number>(0.18);
+  const [spinActive, setSpinActive] = useState<boolean>(true);
   const [autoRotate, setAutoRotate] = useState<boolean>(true);
   const [resetSignal, setResetSignal] = useState<number>(0);
+  const [runoutReading, setRunoutReading] = useState<RunoutLiveReading>({
+    instantMm: 0,
+    angleDeg: 0,
+    axialNorm: 0,
+  });
 
   const isPass = isGdtFormPass(errorMm, toleranceMm);
   const activeMeta = ALL_GDT_SYMBOLS.find((m) => m.id === formType)!;
   const activeCopy = t.gdt3d.tolerances[formType];
+  const isRunout = category === 'runout';
   const visibleSymbols =
     category === 'form'
       ? GDT_FORM_SYMBOLS
@@ -50,20 +61,24 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
         ? GDT_PROFILE_SYMBOLS
         : category === 'orientation'
           ? GDT_ORIENTATION_SYMBOLS
-          : GDT_LOCATION_SYMBOLS;
+          : category === 'location'
+            ? GDT_LOCATION_SYMBOLS
+            : GDT_RUNOUT_SYMBOLS;
 
   const isDatumRequired = activeMeta.datumMode === 'required';
   const isDatumOptional = activeMeta.datumMode === 'optional';
   const effectiveDatumA = isDatumRequired || (isDatumOptional && useDatumA);
   const activeDatums = effectiveDatumA ? activeMeta.datums : [];
 
-  const datumBadgeText = isDatumRequired
-    ? activeMeta.datums.length > 1
-      ? `${t.gdt3d.datumRequiredGenericBadge} (${activeMeta.datums.join('|')})`
-      : t.gdt3d.datumRequiredBadge
-    : effectiveDatumA
-      ? t.gdt3d.datumActiveBadge
-      : t.gdt3d.noDatumBadge;
+  const datumBadgeText = isRunout
+    ? t.gdt3d.datumAxisRequiredBadge
+    : isDatumRequired
+      ? activeMeta.datums.length > 1
+        ? `${t.gdt3d.datumRequiredGenericBadge} (${activeMeta.datums.join('|')})`
+        : t.gdt3d.datumRequiredBadge
+      : effectiveDatumA
+        ? t.gdt3d.datumActiveBadge
+        : t.gdt3d.noDatumBadge;
 
   const formattedT = toleranceMm.toFixed(2);
   const fcfTolDisplay = activeMeta.hasDiameterZone ? `∅${formattedT}` : formattedT;
@@ -83,8 +98,12 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
       setFormType('profileLine');
     } else if (nextCategory === 'orientation') {
       setFormType('parallelism');
-    } else {
+    } else if (nextCategory === 'location') {
       setFormType('position');
+    } else {
+      setFormType('circularRunout');
+      setSpinActive(true);
+      setAutoRotate(false); // keep camera steady so dial indicator + 360° shaft spin read clearly!
     }
   };
 
@@ -122,6 +141,7 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
                 { id: 'profile' as const, label: t.gdt3d.categoryProfile, count: 2 },
                 { id: 'orientation' as const, label: t.gdt3d.categoryOrientation, count: 3 },
                 { id: 'location' as const, label: t.gdt3d.categoryLocation, count: 3 },
+                { id: 'runout' as const, label: t.gdt3d.categoryRunout, count: 2 },
               ] as const
             ).map((cat) => (
               <button
@@ -208,13 +228,15 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
               }`}
             />
             <span>
-              {category === 'location'
-                ? t.gdt3d.locationDatumNote
-                : isDatumRequired
-                  ? t.gdt3d.orientationDatumNote
-                  : effectiveDatumA
-                    ? t.gdt3d.datumExplanationA
-                    : t.gdt3d.datumExplanationFree}
+              {category === 'runout'
+                ? t.gdt3d.runoutDatumNote
+                : category === 'location'
+                  ? t.gdt3d.locationDatumNote
+                  : isDatumRequired
+                    ? t.gdt3d.orientationDatumNote
+                    : effectiveDatumA
+                      ? t.gdt3d.datumExplanationA
+                      : t.gdt3d.datumExplanationFree}
             </span>
           </div>
         )}
@@ -224,7 +246,7 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
           className={`grid gap-2.5 ${
             category === 'form'
               ? 'grid-cols-2 lg:grid-cols-4'
-              : category === 'profile'
+              : category === 'profile' || category === 'runout'
                 ? 'grid-cols-1 sm:grid-cols-2'
                 : 'grid-cols-1 sm:grid-cols-3'
           }`}
@@ -277,10 +299,12 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
               toleranceMm={toleranceMm}
               errorMm={errorMm}
               useDatumA={effectiveDatumA}
+              spinActive={spinActive}
               autoRotate={autoRotate}
               resetSignal={resetSignal}
               isDark={isDark}
               webglFallbackText={t.gdt3d.webglFallback}
+              onRunoutReading={setRunoutReading}
             />
 
             {/* Top-Left HUD: Dynamic CAD Feature Control Frame (FCF) */}
@@ -335,6 +359,62 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
                   ({formattedE} {isPass ? '≤' : '>'} {formattedT})
                 </span>
               </div>
+
+              {/* Compact Live Dial Indicator Readout (FIM / TIR) HUD for Runout */}
+              {isRunout && (() => {
+                const maxScale = 0.32;
+                const clampedPct = Math.max(-1, Math.min(1, runoutReading.instantMm / maxScale));
+                const needleLeftPct = 50 + clampedPct * 46;
+                const zoneHalfPct = Math.min(48, ((toleranceMm / 2) / maxScale) * 46);
+                const instantOut = isPointOutOfZone(runoutReading.instantMm, toleranceMm);
+                const signedStr = `${runoutReading.instantMm >= 0 ? '+' : ''}${runoutReading.instantMm.toFixed(3)}`;
+                return (
+                  <div
+                    data-testid="gdt-dial-hud"
+                    className="w-48 sm:w-56 rounded-lg bg-slate-950/88 border border-slate-700/90 backdrop-blur-xs px-2.5 py-2 shadow-lg text-slate-100 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-1 text-[10px] font-semibold text-slate-300">
+                      <span className="inline-flex items-center gap-1">
+                        <Gauge className="w-3 h-3 text-cyan-400" />
+                        {t.gdt3d.dialHudTitle}
+                      </span>
+                      <span className="font-mono-tech text-slate-400">
+                        {Math.round(runoutReading.angleDeg)}°
+                      </span>
+                    </div>
+
+                    {/* Live Oscillating Gauge Bar with ±t/2 Cyan Pass Brackets */}
+                    <div className="relative h-3.5 rounded bg-slate-900 border border-slate-700/80 overflow-hidden">
+                      {/* Cyan ±t/2 pass zone band */}
+                      <div
+                        className="absolute top-0 bottom-0 bg-cyan-400/25 border-x border-cyan-400/80"
+                        style={{
+                          left: `${50 - zoneHalfPct}%`,
+                          width: `${zoneHalfPct * 2}%`,
+                        }}
+                      />
+                      {/* Zero center tick */}
+                      <div className="absolute top-0 bottom-0 left-1/2 w-px bg-slate-500/70" />
+                      {/* Live oscillating needle */}
+                      <div
+                        className={`absolute top-0.5 bottom-0.5 w-1.5 -ml-[3px] rounded-full transition-[left] duration-75 ${
+                          instantOut ? 'bg-rose-500 shadow-[0_0_6px_#ef4444]' : 'bg-emerald-400'
+                        }`}
+                        style={{ left: `${needleLeftPct}%` }}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between font-mono-tech text-[10px]">
+                      <span className={instantOut ? 'text-rose-400 font-bold' : 'text-emerald-400 font-semibold'}>
+                        {t.gdt3d.dialInstantLabel}: {signedStr}
+                      </span>
+                      <span className={isPass ? 'text-cyan-300 font-bold' : 'text-rose-400 font-bold'}>
+                        {t.gdt3d.dialTirLabel}: {formattedE}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Bottom-Left HUD: Color Legend */}
@@ -360,7 +440,22 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
             </div>
 
             {/* Bottom-Right HUD: Interactive Viewport Controls */}
-            <div className="absolute bottom-3 right-3 flex items-center gap-1.5">
+            <div className="absolute bottom-3 right-3 flex flex-wrap items-center justify-end gap-1.5">
+              {isRunout && (
+                <button
+                  type="button"
+                  aria-pressed={spinActive}
+                  onClick={() => setSpinActive((s) => !s)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border backdrop-blur-xs transition-colors cursor-pointer ${
+                    spinActive
+                      ? 'bg-amber-500/90 text-slate-950 border-amber-300 font-bold'
+                      : 'bg-slate-950/80 text-slate-200 border-slate-700 hover:border-amber-400'
+                  }`}
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${spinActive ? 'animate-spin' : ''}`} style={spinActive ? { animationDuration: '4s' } : undefined} />
+                  <span>{spinActive ? t.gdt3d.spinPause : t.gdt3d.spinPlay}</span>
+                </button>
+              )}
               <button
                 type="button"
                 aria-pressed={autoRotate}
