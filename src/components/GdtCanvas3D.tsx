@@ -3,9 +3,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   ALL_GDT_SYMBOLS,
+  concentricityMedianOffsetMm,
   isPointOutOfZone,
   normalizedCircularityShape,
   normalizeFieldToUnit,
+  positionRadialOffsetMm,
   rawAngularityShape,
   rawCylindricityShape,
   rawFlatnessShape,
@@ -14,6 +16,7 @@ import {
   rawProfileLineError,
   rawProfileSurfaceError,
   rawStraightnessShape,
+  symmetryMedianOffsetMm,
   trueProfileLineNormal,
   trueProfileLineY,
   trueProfileSurfaceNormal,
@@ -1964,6 +1967,659 @@ function buildAngularityScene(): FormSceneController {
   return { group, update };
 }
 
+/**
+ * Helper to create a unit-radius translucent cyan cylindrical tolerance zone along Y or X axis.
+ */
+function createCyanCylindricalZone(
+  length: number,
+  axis: 'x' | 'y',
+  opacity = 0.2,
+): THREE.Group {
+  const g = new THREE.Group();
+  const cylGeo = new THREE.CylinderGeometry(1, 1, length, 64, 1, true);
+  const cylMat = new THREE.MeshBasicMaterial({
+    color: COL_CYAN,
+    transparent: true,
+    opacity,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  g.add(new THREE.Mesh(cylGeo, cylMat));
+
+  const ringSegs = 64;
+  const halfL = length / 2;
+  const ringMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95 });
+  for (const yPos of [-halfL, halfL]) {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= ringSegs; i++) {
+      const theta = (i / ringSegs) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(theta), yPos, Math.sin(theta)));
+    }
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), ringMat));
+  }
+
+  // 6 longitudinal cyan generator lines
+  const genPts: THREE.Vector3[] = [];
+  for (let i = 0; i < 6; i++) {
+    const theta = (i / 6) * Math.PI * 2;
+    genPts.push(
+      new THREE.Vector3(Math.cos(theta), -halfL, Math.sin(theta)),
+      new THREE.Vector3(Math.cos(theta), halfL, Math.sin(theta)),
+    );
+  }
+  const genMat = new THREE.LineBasicMaterial({ color: COL_CYAN, transparent: true, opacity: 0.45 });
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(genPts), genMat));
+
+  if (axis === 'x') {
+    g.rotation.z = -Math.PI / 2;
+  }
+  return g;
+}
+
+/**
+ * 10. POSITION (⌖): Machined plate with vertical through-hole referenced to Datum A | B | C,
+ *     basic [X] and [Y] callouts, vertical translucent cyan cylindrical zone Øt centered on True Position,
+ *     and a shifted/tilted actual hole axis turning bright red wherever r > t/2.
+ */
+function buildPositionScene(): FormSceneController {
+  const group = new THREE.Group();
+  const plateW = 3.8;
+  const plateD = 3.0;
+  const plateH = 0.88;
+  const yBot = -0.58;
+  const yTop = yBot + plateH;
+  const xTrue = 0.25;
+  const zTrue = 0.18;
+
+  // Translucent machined plate with a bored hole centered at (xTrue, zTrue)
+  const plateShape = new THREE.Shape();
+  plateShape.moveTo(-plateW / 2, -plateD / 2);
+  plateShape.lineTo(plateW / 2, -plateD / 2);
+  plateShape.lineTo(plateW / 2, plateD / 2);
+  plateShape.lineTo(-plateW / 2, plateD / 2);
+  plateShape.closePath();
+
+  const holePath = new THREE.Path();
+  holePath.absarc(xTrue, -zTrue, 0.56, 0, Math.PI * 2, true);
+  plateShape.holes.push(holePath);
+
+  const plateGeo = new THREE.ExtrudeGeometry(plateShape, {
+    depth: plateH,
+    bevelEnabled: false,
+    curveSegments: 48,
+  });
+  plateGeo.rotateX(-Math.PI / 2);
+  plateGeo.translate(0, yBot, 0);
+
+  const steelMat = new THREE.MeshStandardMaterial({
+    color: 0x7a8a9e,
+    metalness: 0.6,
+    roughness: 0.35,
+    transparent: true,
+    opacity: 0.62,
+  });
+  group.add(new THREE.Mesh(plateGeo, steelMat));
+
+  // Datum A (bottom plane), Datum B (back vertical edge z = -plateD/2), Datum C (left edge x = -plateW/2)
+  const datumA = createDatumABaseGroup(plateW, plateD, yBot - 0.01, []);
+  group.add(datumA);
+
+  const goldPlaneMat = new THREE.MeshBasicMaterial({
+    color: 0xf59e0b,
+    transparent: true,
+    opacity: 0.2,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const goldLineMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.92 });
+
+  // Datum B back wall highlight (z = -plateD/2 - 0.02)
+  const zB = -plateD / 2 - 0.02;
+  const wallBGeo = new THREE.PlaneGeometry(plateW + 0.2, plateH + 0.25);
+  const wallB = new THREE.Mesh(wallBGeo, goldPlaneMat);
+  wallB.position.set(0, yBot + (plateH + 0.25) / 2, zB);
+  group.add(wallB);
+  const bBorder = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(-(plateW + 0.2) / 2, yBot, zB),
+    new THREE.Vector3((plateW + 0.2) / 2, yBot, zB),
+    new THREE.Vector3((plateW + 0.2) / 2, yTop + 0.25, zB),
+    new THREE.Vector3(-(plateW + 0.2) / 2, yTop + 0.25, zB),
+    new THREE.Vector3(-(plateW + 0.2) / 2, yBot, zB),
+  ]);
+  group.add(new THREE.Line(bBorder, goldLineMat));
+  const badgeB = createCanvasLabelSprite('DATUM B', '#fbbf24', '#fbbf24', 1.02, 0.33);
+  if (badgeB) {
+    badgeB.position.set(plateW / 2 - 0.25, yTop + 0.45, zB);
+    group.add(badgeB);
+  }
+
+  // Datum C left wall highlight (x = -plateW/2 - 0.02)
+  const xC = -plateW / 2 - 0.02;
+  const wallCGeo = new THREE.PlaneGeometry(plateD + 0.2, plateH + 0.25);
+  wallCGeo.rotateY(Math.PI / 2);
+  const wallC = new THREE.Mesh(wallCGeo, goldPlaneMat);
+  wallC.position.set(xC, yBot + (plateH + 0.25) / 2, 0);
+  group.add(wallC);
+  const cBorder = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(xC, yBot, -(plateD + 0.2) / 2),
+    new THREE.Vector3(xC, yBot, (plateD + 0.2) / 2),
+    new THREE.Vector3(xC, yTop + 0.25, (plateD + 0.2) / 2),
+    new THREE.Vector3(xC, yTop + 0.25, -(plateD + 0.2) / 2),
+    new THREE.Vector3(xC, yBot, -(plateD + 0.2) / 2),
+  ]);
+  group.add(new THREE.Line(cBorder, goldLineMat));
+  const badgeC = createCanvasLabelSprite('DATUM C', '#fbbf24', '#fbbf24', 1.02, 0.33);
+  if (badgeC) {
+    badgeC.position.set(xC, yTop + 0.45, plateD / 2 - 0.15);
+    group.add(badgeC);
+  }
+
+  // Basic dimension leaders [ X ] from Datum C and [ Y ] from Datum B to True Position
+  const dimY = yTop + 0.05;
+  const dimLineMat = new THREE.LineBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.8 });
+  const xLeaderGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(xC, dimY, zTrue),
+    new THREE.Vector3(xTrue, dimY, zTrue),
+  ]);
+  const yLeaderGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(xTrue, dimY, zB),
+    new THREE.Vector3(xTrue, dimY, zTrue),
+  ]);
+  group.add(new THREE.Line(xLeaderGeo, dimLineMat), new THREE.Line(yLeaderGeo, dimLineMat));
+
+  const basicX = createCanvasLabelSprite('X', '#38bdf8', '#f8fafc', 0.44, 0.28, true);
+  if (basicX) {
+    basicX.position.set((xC + xTrue) / 2, dimY + 0.22, zTrue);
+    group.add(basicX);
+  }
+  const basicY = createCanvasLabelSprite('Y', '#38bdf8', '#f8fafc', 0.44, 0.28, true);
+  if (basicY) {
+    basicY.position.set(xTrue, dimY + 0.22, (zB + zTrue) / 2);
+    group.add(basicY);
+  }
+
+  // Dashed True Position vertical theoretical axis
+  const axisLen = 2.45;
+  const axisYBot = yBot - 0.55;
+  const axisYTop = axisYBot + axisLen;
+  const trueAxisGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(xTrue, axisYBot - 0.15, zTrue),
+    new THREE.Vector3(xTrue, axisYTop + 0.18, zTrue),
+  ]);
+  const trueAxisMat = new THREE.LineDashedMaterial({
+    color: 0xe2e8f0,
+    dashSize: 0.12,
+    gapSize: 0.08,
+    transparent: true,
+    opacity: 0.85,
+  });
+  const trueAxisLine = new THREE.Line(trueAxisGeo, trueAxisMat);
+  trueAxisLine.computeLineDistances();
+  group.add(trueAxisLine);
+
+  // Translucent cyan vertical cylindrical tolerance zone Øt centered on True Position
+  const zoneCyl = createCyanCylindricalZone(axisLen, 'y', 0.2);
+  zoneCyl.position.set(xTrue, (axisYBot + axisYTop) / 2, zTrue);
+  group.add(zoneCyl);
+
+  // High-res vertex-colored actual shifted & slightly tilted pin/hole axis
+  const segY = 72;
+  const radialSegs = 12;
+  const axisTubeR = 0.044;
+  const vCount = (segY + 1) * radialSegs;
+  const tubePos = new Float32Array(vCount * 3);
+  const tubeCol = new Float32Array(vCount * 3);
+  const tubeIdx: number[] = [];
+  for (let i = 0; i < segY; i++) {
+    for (let j = 0; j < radialSegs; j++) {
+      const nj = (j + 1) % radialSegs;
+      const a = i * radialSegs + j;
+      const b = (i + 1) * radialSegs + j;
+      const c = (i + 1) * radialSegs + nj;
+      const d = i * radialSegs + nj;
+      tubeIdx.push(a, b, d, b, c, d);
+    }
+  }
+  const axisGeo = new THREE.BufferGeometry();
+  const axisPosAttr = new THREE.BufferAttribute(tubePos, 3);
+  const axisColAttr = new THREE.BufferAttribute(tubeCol, 3);
+  axisGeo.setAttribute('position', axisPosAttr);
+  axisGeo.setAttribute('color', axisColAttr);
+  axisGeo.setIndex(tubeIdx);
+  const axisMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    metalness: 0.25,
+    roughness: 0.3,
+  });
+  group.add(new THREE.Mesh(axisGeo, axisMat));
+
+  // Visual top indicator ring showing actual hole rim offset
+  const pinSleeveGeo = new THREE.CylinderGeometry(0.55, 0.55, plateH + 0.04, 48, 1, true);
+  const pinSleeveMat = new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    metalness: 0.4,
+    roughness: 0.3,
+    transparent: true,
+    opacity: 0.28,
+    side: THREE.DoubleSide,
+  });
+  const pinSleeve = new THREE.Mesh(pinSleeveGeo, pinSleeveMat);
+  pinSleeve.position.set(xTrue, yBot + plateH / 2, zTrue);
+  group.add(pinSleeve);
+
+  const azimuth = Math.PI * 0.2; // shift toward front-right (+X, +Z) for clear 3D perspective
+  const dirX = Math.cos(azimuth);
+  const dirZ = Math.sin(azimuth);
+
+  const update = (toleranceMm: number, errorMm: number) => {
+    const zoneRadiusWorld = Math.max(0.03, (toleranceMm / 2) * VISUAL_SCALE);
+    zoneCyl.scale.set(zoneRadiusWorld, 1, zoneRadiusWorld);
+
+    for (let i = 0; i <= segY; i++) {
+      const yNorm = (i / segY) * 2 - 1;
+      const y = axisYBot + (axisLen * i) / segY;
+      const radialMm = positionRadialOffsetMm(yNorm, errorMm);
+      const rWorld = radialMm * VISUAL_SCALE;
+      const cx = xTrue + dirX * rWorld;
+      const cz = zTrue + dirZ * rWorld;
+
+      const out = isPointOutOfZone(radialMm, toleranceMm);
+      const col = out ? COL_RED : COL_EMERALD;
+
+      for (let j = 0; j < radialSegs; j++) {
+        const phi = (j / radialSegs) * Math.PI * 2;
+        const idx = i * radialSegs + j;
+        axisPosAttr.setXYZ(idx, cx + Math.cos(phi) * axisTubeR, y, cz + Math.sin(phi) * axisTubeR);
+        axisColAttr.setXYZ(idx, col.r, col.g, col.b);
+      }
+    }
+    axisPosAttr.needsUpdate = true;
+    axisColAttr.needsUpdate = true;
+    axisGeo.computeVertexNormals();
+
+    // Shift translucent hole sleeve to match mid-height offset
+    const midR = positionRadialOffsetMm(0, errorMm) * VISUAL_SCALE;
+    pinSleeve.position.set(xTrue + dirX * midR, yBot + plateH / 2, zTrue + dirZ * midR);
+    pinSleeveMat.color.setHex(errorMm > toleranceMm + 1e-6 ? 0xef4444 : 0x10b981);
+  };
+
+  return { group, update };
+}
+
+/**
+ * 11. CONCENTRICITY (◎): Stepped shaft where larger base cylinder defines Datum Axis A (gold)
+ *     and smaller journal shifts eccentrically with derived median points inside coaxial cyan zone Øt.
+ */
+function buildConcentricityScene(): FormSceneController {
+  const group = new THREE.Group();
+  const baseR = 1.12;
+  const baseL = 2.1;
+  const journalR = 0.72;
+  const journalL = 2.25;
+  const xStep = -0.1;
+
+  // Base Datum Cylinder (x in [xStep - baseL, xStep]) highlighted in amber/gold steel
+  const baseGeo = new THREE.CylinderGeometry(baseR, baseR, baseL, 64);
+  baseGeo.rotateZ(Math.PI / 2);
+  const baseMat = new THREE.MeshStandardMaterial({
+    color: 0xb47822,
+    metalness: 0.62,
+    roughness: 0.34,
+    transparent: true,
+    opacity: 0.58,
+  });
+  const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+  baseMesh.position.x = xStep - baseL / 2;
+  group.add(baseMesh);
+
+  // Glowing gold end rings on Datum Cylinder A
+  const goldLineMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.95 });
+  for (const xPos of [xStep - baseL, xStep]) {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 64; i++) {
+      const th = (i / 64) * Math.PI * 2;
+      pts.push(new THREE.Vector3(xPos, Math.cos(th) * baseR, Math.sin(th) * baseR));
+    }
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), goldLineMat));
+  }
+
+  // Dashed Golden Datum Axis A extending across the entire stepped shaft
+  const datumAxisGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(xStep - baseL - 0.35, 0, 0),
+    new THREE.Vector3(xStep + journalL + 0.45, 0, 0),
+  ]);
+  const datumAxisMat = new THREE.LineDashedMaterial({
+    color: 0xfbbf24,
+    dashSize: 0.14,
+    gapSize: 0.08,
+    transparent: true,
+    opacity: 0.95,
+  });
+  const datumAxisLine = new THREE.Line(datumAxisGeo, datumAxisMat);
+  datumAxisLine.computeLineDistances();
+  group.add(datumAxisLine);
+
+  const datumBadge = createCanvasLabelSprite('DATUM A', '#fbbf24', '#fbbf24', 1.12, 0.36);
+  if (datumBadge) {
+    datumBadge.position.set(xStep - baseL / 2, baseR + 0.38, 0);
+    group.add(datumBadge);
+  }
+
+  // Smaller controlled journal cylinder (translucent steel so internal coaxial cyan zone & median points shine!)
+  const journalGeo = new THREE.CylinderGeometry(journalR, journalR, journalL, 56);
+  journalGeo.rotateZ(Math.PI / 2);
+  const journalMat = new THREE.MeshStandardMaterial({
+    color: 0x8fa0b5,
+    metalness: 0.55,
+    roughness: 0.34,
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false,
+  });
+  const journalMesh = new THREE.Mesh(journalGeo, journalMat);
+  journalMesh.position.set(xStep + journalL / 2, 0, 0);
+  group.add(journalMesh);
+
+  // Coaxial translucent cyan cylindrical tolerance zone Øt around Datum Axis A
+  const zoneCyl = createCyanCylindricalZone(journalL + 0.18, 'x', 0.22);
+  zoneCyl.position.set(xStep + journalL / 2 + 0.06, 0, 0);
+  group.add(zoneCyl);
+
+  // Derived median axis spine (vertex-colored tube) + 9 derived median point spheres
+  const segX = 64;
+  const radialSegs = 10;
+  const tubeR = 0.036;
+  const vCount = (segX + 1) * radialSegs;
+  const tubePos = new Float32Array(vCount * 3);
+  const tubeCol = new Float32Array(vCount * 3);
+  const tubeIdx: number[] = [];
+  for (let i = 0; i < segX; i++) {
+    for (let j = 0; j < radialSegs; j++) {
+      const nj = (j + 1) % radialSegs;
+      const a = i * radialSegs + j;
+      const b = (i + 1) * radialSegs + j;
+      const c = (i + 1) * radialSegs + nj;
+      const d = i * radialSegs + nj;
+      tubeIdx.push(a, b, d, b, c, d);
+    }
+  }
+  const medGeo = new THREE.BufferGeometry();
+  const medPosAttr = new THREE.BufferAttribute(tubePos, 3);
+  const medColAttr = new THREE.BufferAttribute(tubeCol, 3);
+  medGeo.setAttribute('position', medPosAttr);
+  medGeo.setAttribute('color', medColAttr);
+  medGeo.setIndex(tubeIdx);
+  const medMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    metalness: 0.2,
+    roughness: 0.3,
+  });
+  group.add(new THREE.Mesh(medGeo, medMat));
+
+  const pointCount = 9;
+  const pointSpheres: Array<{ mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; sNorm: number; x: number }> = [];
+  for (let k = 0; k < pointCount; k++) {
+    const sNorm = (k / (pointCount - 1)) * 2 - 1;
+    const x = xStep + 0.18 + ((journalL - 0.36) * k) / (pointCount - 1);
+    const sGeo = new THREE.SphereGeometry(0.068, 16, 16);
+    const sMat = new THREE.MeshStandardMaterial({
+      color: 0x10b981,
+      emissive: 0x052e16,
+      metalness: 0.2,
+      roughness: 0.25,
+    });
+    const sMesh = new THREE.Mesh(sGeo, sMat);
+    sMesh.position.set(x, 0, 0);
+    group.add(sMesh);
+    pointSpheres.push({ mesh: sMesh, mat: sMat, sNorm, x });
+  }
+
+  const update = (toleranceMm: number, errorMm: number) => {
+    const zoneR = Math.max(0.03, (toleranceMm / 2) * VISUAL_SCALE);
+    zoneCyl.scale.set(zoneR, 1, zoneR);
+
+    for (let i = 0; i <= segX; i++) {
+      const sNorm = (i / segX) * 2 - 1;
+      const x = xStep + 0.08 + ((journalL - 0.16) * i) / segX;
+      const { dyMm, dzMm, radialMm } = concentricityMedianOffsetMm(sNorm, errorMm);
+      const cy = dyMm * VISUAL_SCALE;
+      const cz = dzMm * VISUAL_SCALE;
+      const out = isPointOutOfZone(radialMm, toleranceMm);
+      const col = out ? COL_RED : COL_EMERALD;
+
+      for (let j = 0; j < radialSegs; j++) {
+        const phi = (j / radialSegs) * Math.PI * 2;
+        const idx = i * radialSegs + j;
+        medPosAttr.setXYZ(idx, x, cy + Math.cos(phi) * tubeR, cz + Math.sin(phi) * tubeR);
+        medColAttr.setXYZ(idx, col.r, col.g, col.b);
+      }
+    }
+    medPosAttr.needsUpdate = true;
+    medColAttr.needsUpdate = true;
+    medGeo.computeVertexNormals();
+
+    for (const pt of pointSpheres) {
+      const { dyMm, dzMm, radialMm } = concentricityMedianOffsetMm(pt.sNorm, errorMm);
+      pt.mesh.position.set(pt.x, dyMm * VISUAL_SCALE, dzMm * VISUAL_SCALE);
+      const out = isPointOutOfZone(radialMm, toleranceMm);
+      pt.mat.color.setHex(out ? 0xef4444 : 0x10b981);
+      pt.mat.emissive.setHex(out ? 0x450a0a : 0x052e16);
+    }
+
+    // Eccentrically shift the stepped journal cylinder to match mean derived median offset
+    const midOff = concentricityMedianOffsetMm(0, errorMm);
+    journalMesh.position.set(
+      xStep + journalL / 2,
+      midOff.dyMm * VISUAL_SCALE,
+      midOff.dzMm * VISUAL_SCALE,
+    );
+  };
+
+  return { group, update };
+}
+
+/**
+ * 12. SYMMETRY (⌯): Slotted steel block where the two outer parallel side faces define
+ *     Datum Center Plane A (gold); central slot shifts off-center and its derived median plane
+ *     turns bright red wherever it pokes outside the ±t/2 cyan tolerance planes centered on Datum A.
+ */
+function buildSymmetryScene(): FormSceneController {
+  const group = new THREE.Group();
+  const outerW = 3.8;
+  const halfOuter = outerW / 2;
+  const blockH = 1.6;
+  const depth = 2.6;
+  const baseH = 0.62;
+  const slotH = blockH - baseH;
+  const slotW = 1.1;
+  const yBot = -0.82;
+  const ySlotFloor = yBot + baseH;
+  const yTop = yBot + blockH;
+
+  const steelMat = new THREE.MeshStandardMaterial({
+    color: 0x7a8a9e,
+    metalness: 0.62,
+    roughness: 0.35,
+    transparent: true,
+    opacity: 0.66,
+  });
+
+  // Solid lower web of the slotted block
+  const lowerGeo = new THREE.BoxGeometry(outerW, baseH, depth);
+  const lowerMesh = new THREE.Mesh(lowerGeo, steelMat);
+  lowerMesh.position.set(0, yBot + baseH / 2, 0);
+  group.add(lowerMesh);
+
+  // Dynamic Left & Right upper slot walls (unit width = 1, scaled/positioned in update so slot physically shifts!)
+  const wallUnitGeo = new THREE.BoxGeometry(1, slotH, depth);
+  const leftWall = new THREE.Mesh(wallUnitGeo, steelMat);
+  const rightWall = new THREE.Mesh(wallUnitGeo, steelMat);
+  leftWall.position.y = ySlotFloor + slotH / 2;
+  rightWall.position.y = ySlotFloor + slotH / 2;
+  group.add(leftWall, rightWall);
+
+  // Highlight BOTH outer parallel side faces defining Datum Center Plane A in amber/gold
+  const goldFaceMat = new THREE.MeshBasicMaterial({
+    color: 0xf59e0b,
+    transparent: true,
+    opacity: 0.22,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const goldLineMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.95 });
+
+  for (const xSide of [-halfOuter - 0.015, halfOuter + 0.015]) {
+    const fGeo = new THREE.PlaneGeometry(depth, blockH);
+    fGeo.rotateY(Math.PI / 2);
+    const fMesh = new THREE.Mesh(fGeo, goldFaceMat);
+    fMesh.position.set(xSide, yBot + blockH / 2, 0);
+    group.add(fMesh);
+
+    const bPts = [
+      new THREE.Vector3(xSide, yBot, -depth / 2),
+      new THREE.Vector3(xSide, yBot, depth / 2),
+      new THREE.Vector3(xSide, yTop, depth / 2),
+      new THREE.Vector3(xSide, yTop, -depth / 2),
+      new THREE.Vector3(xSide, yBot, -depth / 2),
+    ];
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(bPts), goldLineMat));
+  }
+
+  // Theoretical Datum Center Plane A (x = 0) in translucent gold + dashed centerlines + DATUM A badge
+  const datumPlaneH = blockH + 0.65;
+  const datumPlaneD = depth + 0.5;
+  const datumPlaneGeo = new THREE.PlaneGeometry(datumPlaneD, datumPlaneH);
+  datumPlaneGeo.rotateY(Math.PI / 2);
+  const datumPlaneMat = new THREE.MeshBasicMaterial({
+    color: 0xf59e0b,
+    transparent: true,
+    opacity: 0.14,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const datumPlaneMesh = new THREE.Mesh(datumPlaneGeo, datumPlaneMat);
+  datumPlaneMesh.position.set(0, yBot + blockH / 2 + 0.12, 0);
+  group.add(datumPlaneMesh);
+
+  const datumBorderGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, yBot - 0.2, -datumPlaneD / 2),
+    new THREE.Vector3(0, yBot - 0.2, datumPlaneD / 2),
+    new THREE.Vector3(0, yTop + 0.45, datumPlaneD / 2),
+    new THREE.Vector3(0, yTop + 0.45, -datumPlaneD / 2),
+    new THREE.Vector3(0, yBot - 0.2, -datumPlaneD / 2),
+  ]);
+  const datumBorderMat = new THREE.LineDashedMaterial({
+    color: 0xfbbf24,
+    dashSize: 0.14,
+    gapSize: 0.08,
+    transparent: true,
+    opacity: 0.92,
+  });
+  const datumBorderLine = new THREE.Line(datumBorderGeo, datumBorderMat);
+  datumBorderLine.computeLineDistances();
+  group.add(datumBorderLine);
+
+  const datumBadge = createCanvasLabelSprite('DATUM A', '#fbbf24', '#fbbf24', 1.12, 0.36);
+  if (datumBadge) {
+    datumBadge.position.set(0, yTop + 0.72, datumPlaneD / 2 - 0.1);
+    group.add(datumBadge);
+  }
+
+  // Two parallel translucent cyan gridded vertical planes (±t/2) centered strictly on Datum Plane A
+  const zoneH = slotH + 0.45;
+  const zoneD = depth + 0.38;
+  const zoneMidY = ySlotFloor + slotH / 2 + 0.06;
+  const createVertCyan = () => {
+    const p = createCyanZonePlane(zoneH, zoneD);
+    p.rotation.z = Math.PI / 2;
+    p.position.y = zoneMidY;
+    return p;
+  };
+  const leftZonePlane = createVertCyan();
+  const rightZonePlane = createVertCyan();
+  group.add(leftZonePlane, rightZonePlane);
+
+  const postGeo = new THREE.BufferGeometry();
+  const postAttr = new THREE.BufferAttribute(new Float32Array(4 * 2 * 3), 3);
+  postGeo.setAttribute('position', postAttr);
+  const postMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
+  group.add(new THREE.LineSegments(postGeo, postMat));
+
+  // Vertex-colored Derived Median Plane of the shifted central slot
+  const segY = 36;
+  const segZ = 36;
+  const medPlaneGeo = new THREE.PlaneGeometry(depth + 0.04, slotH + 0.16, segZ, segY);
+  medPlaneGeo.rotateY(Math.PI / 2);
+  medPlaneGeo.translate(0, ySlotFloor + slotH / 2 + 0.04, 0);
+
+  const medPosAttr = medPlaneGeo.attributes.position as THREE.BufferAttribute;
+  const vCount = medPosAttr.count;
+  const medColAttr = new THREE.BufferAttribute(new Float32Array(vCount * 3), 3);
+  medPlaneGeo.setAttribute('color', medColAttr);
+
+  const medPlaneMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    metalness: 0.2,
+    roughness: 0.35,
+    transparent: true,
+    opacity: 0.88,
+    side: THREE.DoubleSide,
+  });
+  group.add(new THREE.Mesh(medPlaneGeo, medPlaneMat));
+
+  const update = (toleranceMm: number, errorMm: number) => {
+    // Physically shift central slot walls by mean lateral offset
+    const meanOffsetWorld = symmetryMedianOffsetMm(0, 0, errorMm) * VISUAL_SCALE;
+    const slotLeftX = Math.max(-halfOuter + 0.35, meanOffsetWorld - slotW / 2);
+    const slotRightX = Math.min(halfOuter - 0.35, meanOffsetWorld + slotW / 2);
+
+    const leftW = slotLeftX - -halfOuter;
+    const rightW = halfOuter - slotRightX;
+    leftWall.scale.x = leftW;
+    leftWall.position.x = -halfOuter + leftW / 2;
+    rightWall.scale.x = rightW;
+    rightWall.position.x = slotRightX + rightW / 2;
+
+    // Update vertex-colored Derived Median Plane inside slot
+    for (let i = 0; i < vCount; i++) {
+      const y = medPosAttr.getY(i);
+      const z = medPosAttr.getZ(i);
+      const uNorm = (y - (ySlotFloor + slotH / 2 + 0.04)) / ((slotH + 0.16) / 2);
+      const vNorm = z / ((depth + 0.04) / 2);
+      const signedMm = symmetryMedianOffsetMm(uNorm, vNorm, errorMm);
+      medPosAttr.setX(i, signedMm * VISUAL_SCALE);
+
+      const out = isPointOutOfZone(signedMm, toleranceMm);
+      const col = out ? COL_RED : COL_EMERALD;
+      medColAttr.setXYZ(i, col.r, col.g, col.b);
+    }
+    medPosAttr.needsUpdate = true;
+    medColAttr.needsUpdate = true;
+    medPlaneGeo.computeVertexNormals();
+
+    // Update ±t/2 cyan tolerance planes & 4 horizontal thickness posts
+    const halfZoneWorld = (toleranceMm / 2) * VISUAL_SCALE;
+    leftZonePlane.position.x = -halfZoneWorld;
+    rightZonePlane.position.x = halfZoneWorld;
+
+    const hh = zoneH / 2;
+    const hd = zoneD / 2;
+    const corners: Array<[number, number]> = [
+      [zoneMidY - hh, -hd],
+      [zoneMidY + hh, -hd],
+      [zoneMidY + hh, hd],
+      [zoneMidY - hh, hd],
+    ];
+    corners.forEach(([cy, cz], idx) => {
+      postAttr.setXYZ(idx * 2, -halfZoneWorld, cy, cz);
+      postAttr.setXYZ(idx * 2 + 1, halfZoneWorld, cy, cz);
+    });
+    postAttr.needsUpdate = true;
+  };
+
+  return { group, update };
+}
+
 export const GdtCanvas3D: React.FC<GdtCanvas3DProps> = ({
   formType,
   toleranceMm,
@@ -2147,6 +2803,15 @@ export const GdtCanvas3D: React.FC<GdtCanvas3DProps> = ({
         break;
       case 'angularity':
         nextController = buildAngularityScene();
+        break;
+      case 'position':
+        nextController = buildPositionScene();
+        break;
+      case 'concentricity':
+        nextController = buildConcentricityScene();
+        break;
+      case 'symmetry':
+        nextController = buildSymmetryScene();
         break;
     }
 

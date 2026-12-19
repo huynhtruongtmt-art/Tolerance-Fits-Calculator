@@ -8,7 +8,7 @@
  * guarantees an exact peak-to-valley error of `e` (mm) centered inside ±(t / 2).
  */
 
-export type GdtCategory = 'form' | 'profile' | 'orientation';
+export type GdtCategory = 'form' | 'profile' | 'orientation' | 'location';
 
 export type GdtDatumMode = 'none' | 'optional' | 'required';
 
@@ -21,7 +21,10 @@ export type GdtFormType =
   | 'profileSurface'
   | 'parallelism'
   | 'perpendicularity'
-  | 'angularity';
+  | 'angularity'
+  | 'position'
+  | 'concentricity'
+  | 'symmetry';
 
 export interface GdtSymbolMeta {
   id: GdtFormType;
@@ -30,6 +33,10 @@ export interface GdtSymbolMeta {
   isoCode: string;
   datumMode: GdtDatumMode;
   supportsDatum: boolean;
+  /** True when the tolerance zone is cylindrical (prepends ∅ before t in FCF) */
+  hasDiameterZone: boolean;
+  /** Ordered datum reference letters shown when datum is active/required (e.g. ['A'] or ['A','B','C']) */
+  datums: string[];
   defaultCameraPos: [number, number, number];
 }
 
@@ -41,6 +48,8 @@ export const GDT_FORM_SYMBOLS: GdtSymbolMeta[] = [
     isoCode: 'ISO 1101 · 17.1',
     datumMode: 'none',
     supportsDatum: false,
+    hasDiameterZone: false,
+    datums: [],
     defaultCameraPos: [4.6, 3.1, 4.6],
   },
   {
@@ -50,6 +59,8 @@ export const GDT_FORM_SYMBOLS: GdtSymbolMeta[] = [
     isoCode: 'ISO 1101 · 17.2',
     datumMode: 'none',
     supportsDatum: false,
+    hasDiameterZone: false,
+    datums: [],
     defaultCameraPos: [3.2, 2.3, 4.8],
   },
   {
@@ -59,6 +70,8 @@ export const GDT_FORM_SYMBOLS: GdtSymbolMeta[] = [
     isoCode: 'ISO 1101 · 17.3',
     datumMode: 'none',
     supportsDatum: false,
+    hasDiameterZone: false,
+    datums: [],
     defaultCameraPos: [2.8, 1.9, 4.7],
   },
   {
@@ -68,6 +81,8 @@ export const GDT_FORM_SYMBOLS: GdtSymbolMeta[] = [
     isoCode: 'ISO 1101 · 17.4',
     datumMode: 'none',
     supportsDatum: false,
+    hasDiameterZone: false,
+    datums: [],
     defaultCameraPos: [4.1, 2.4, 4.5],
   },
 ];
@@ -80,6 +95,8 @@ export const GDT_PROFILE_SYMBOLS: GdtSymbolMeta[] = [
     isoCode: 'ISO 1101 · 17.5',
     datumMode: 'optional',
     supportsDatum: true,
+    hasDiameterZone: false,
+    datums: ['A'],
     defaultCameraPos: [2.6, 2.2, 5.1],
   },
   {
@@ -89,6 +106,8 @@ export const GDT_PROFILE_SYMBOLS: GdtSymbolMeta[] = [
     isoCode: 'ISO 1101 · 17.6',
     datumMode: 'optional',
     supportsDatum: true,
+    hasDiameterZone: false,
+    datums: ['A'],
     defaultCameraPos: [4.7, 3.1, 4.7],
   },
 ];
@@ -101,6 +120,8 @@ export const GDT_ORIENTATION_SYMBOLS: GdtSymbolMeta[] = [
     isoCode: 'ISO 1101 · 17.7',
     datumMode: 'required',
     supportsDatum: true,
+    hasDiameterZone: false,
+    datums: ['A'],
     defaultCameraPos: [4.6, 3.0, 4.7],
   },
   {
@@ -110,6 +131,8 @@ export const GDT_ORIENTATION_SYMBOLS: GdtSymbolMeta[] = [
     isoCode: 'ISO 1101 · 17.8',
     datumMode: 'required',
     supportsDatum: true,
+    hasDiameterZone: false,
+    datums: ['A'],
     defaultCameraPos: [4.5, 2.8, 4.9],
   },
   {
@@ -119,7 +142,45 @@ export const GDT_ORIENTATION_SYMBOLS: GdtSymbolMeta[] = [
     isoCode: 'ISO 1101 · 17.9',
     datumMode: 'required',
     supportsDatum: true,
+    hasDiameterZone: false,
+    datums: ['A'],
     defaultCameraPos: [4.3, 2.6, 5.0],
+  },
+];
+
+export const GDT_LOCATION_SYMBOLS: GdtSymbolMeta[] = [
+  {
+    id: 'position',
+    category: 'location',
+    symbol: '⌖',
+    isoCode: 'ISO 1101 · 17.10',
+    datumMode: 'required',
+    supportsDatum: true,
+    hasDiameterZone: true,
+    datums: ['A', 'B', 'C'],
+    defaultCameraPos: [4.5, 3.5, 4.8],
+  },
+  {
+    id: 'concentricity',
+    category: 'location',
+    symbol: '◎',
+    isoCode: 'ISO 1101 · 17.11',
+    datumMode: 'required',
+    supportsDatum: true,
+    hasDiameterZone: true,
+    datums: ['A'],
+    defaultCameraPos: [3.8, 2.2, 4.9],
+  },
+  {
+    id: 'symmetry',
+    category: 'location',
+    symbol: '⌯',
+    isoCode: 'ISO 1101 · 17.12',
+    datumMode: 'required',
+    supportsDatum: true,
+    hasDiameterZone: false,
+    datums: ['A'],
+    defaultCameraPos: [4.2, 3.0, 4.8],
   },
 ];
 
@@ -127,6 +188,7 @@ export const ALL_GDT_SYMBOLS: GdtSymbolMeta[] = [
   ...GDT_FORM_SYMBOLS,
   ...GDT_PROFILE_SYMBOLS,
   ...GDT_ORIENTATION_SYMBOLS,
+  ...GDT_LOCATION_SYMBOLS,
 ];
 
 /**
@@ -257,6 +319,37 @@ export function rawPerpendicularityShape(vNorm: number, uNorm: number): number {
  */
 export function rawAngularityShape(sNorm: number, vNorm: number): number {
   return 0.92 * sNorm + 0.08 * Math.sin(Math.PI * sNorm) * Math.cos(Math.PI * vNorm * 0.8);
+}
+
+/**
+ * Position (⌖): radial offset (mm) along normalized axis height yNorm in [-1, +1]
+ * such that max radial offset at top (yNorm = +1) is e/2 => diametral error = 2 * rMax = e.
+ */
+export function positionRadialOffsetMm(yNorm: number, errorMm: number): number {
+  return (errorMm / 2) * (0.72 + 0.28 * yNorm);
+}
+
+/**
+ * Concentricity (◎): 2D radial eccentricity vector (dyMm, dzMm) of derived median points
+ * along normalized journal position sNorm in [-1, +1]; max radial distance = e/2 (diametral error = e).
+ */
+export function concentricityMedianOffsetMm(
+  sNorm: number,
+  errorMm: number,
+): { dyMm: number; dzMm: number; radialMm: number } {
+  const rBase = (errorMm / 2) * (0.76 + 0.24 * Math.cos(Math.PI * sNorm * 0.65));
+  const scatterAngle = 0.28 * Math.sin(Math.PI * sNorm * 1.5);
+  const dyMm = rBase * Math.cos(scatterAngle);
+  const dzMm = rBase * Math.sin(scatterAngle);
+  return { dyMm, dzMm, radialMm: Math.hypot(dyMm, dzMm) };
+}
+
+/**
+ * Symmetry (⌯): signed lateral offset (mm) of slot derived median plane at (uNorm, vNorm in [-1, +1]);
+ * max offset at (u=+1, v=+1) is e/2 => total symmetry error = 2 * max(|δ|) = e.
+ */
+export function symmetryMedianOffsetMm(uNorm: number, vNorm: number, errorMm: number): number {
+  return (errorMm / 2) * (0.78 + 0.16 * uNorm + 0.06 * vNorm);
 }
 
 /**

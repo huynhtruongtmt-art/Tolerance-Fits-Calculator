@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALL_GDT_SYMBOLS,
+  concentricityMedianOffsetMm,
   GDT_FORM_SYMBOLS,
+  GDT_LOCATION_SYMBOLS,
   GDT_ORIENTATION_SYMBOLS,
   GDT_PROFILE_SYMBOLS,
   isGdtFormPass,
   isPointOutOfZone,
   normalizedCircularityShape,
   normalizeFieldToUnit,
+  positionRadialOffsetMm,
   rawAngularityShape,
   rawCylindricityShape,
   rawFlatnessShape,
@@ -16,6 +19,7 @@ import {
   rawProfileLineError,
   rawProfileSurfaceError,
   rawStraightnessShape,
+  symmetryMedianOffsetMm,
   trueProfileLineNormal,
   trueProfileSurfaceNormal,
 } from './gdtFormMath';
@@ -82,7 +86,7 @@ describe('GD&T Phase 1 Form Tolerances Math & Violation Checks', () => {
     expect(GDT_PROFILE_SYMBOLS.map((s) => s.id)).toEqual(['profileLine', 'profileSurface']);
     expect(GDT_PROFILE_SYMBOLS.map((s) => s.symbol)).toEqual(['⌒', '⌓']);
     expect(GDT_PROFILE_SYMBOLS.every((s) => s.supportsDatum)).toBe(true);
-    expect(ALL_GDT_SYMBOLS.length).toBe(9);
+    expect(ALL_GDT_SYMBOLS.length).toBe(12);
 
     // Check unit normal lengths for Profile of a Line and Profile of a Surface
     for (const x of [-1.8, -0.5, 0, 0.9, 1.8]) {
@@ -135,5 +139,33 @@ describe('GD&T Phase 1 Form Tolerances Math & Violation Checks', () => {
       expect(Math.min(...norm)).toBeCloseTo(-1, 5);
       expect(Math.max(...norm)).toBeCloseTo(1, 5);
     }
+  });
+
+  it('Provides Phase 4 Location symbols (⌖, ◎, ⌯) with exact diametral/planar offset math', () => {
+    expect(GDT_LOCATION_SYMBOLS.map((s) => s.id)).toEqual([
+      'position',
+      'concentricity',
+      'symmetry',
+    ]);
+    expect(GDT_LOCATION_SYMBOLS.map((s) => s.symbol)).toEqual(['⌖', '◎', '⌯']);
+    expect(GDT_LOCATION_SYMBOLS.every((s) => s.datumMode === 'required')).toBe(true);
+    expect(GDT_LOCATION_SYMBOLS[0].hasDiameterZone).toBe(true);
+    expect(GDT_LOCATION_SYMBOLS[0].datums).toEqual(['A', 'B', 'C']);
+    expect(GDT_LOCATION_SYMBOLS[1].hasDiameterZone).toBe(true);
+    expect(GDT_LOCATION_SYMBOLS[1].datums).toEqual(['A']);
+    expect(GDT_LOCATION_SYMBOLS[2].hasDiameterZone).toBe(false);
+
+    // Position: max radial offset at yNorm = +1 equals e/2 -> diametral error = e
+    expect(positionRadialOffsetMm(1, 0.25)).toBeCloseTo(0.125, 6);
+    expect(isPointOutOfZone(positionRadialOffsetMm(1, 0.25), 0.25)).toBe(false);
+    expect(isPointOutOfZone(positionRadialOffsetMm(1, 0.42), 0.25)).toBe(true);
+
+    // Concentricity: peak radial eccentricity at sNorm = 0 equals e/2
+    expect(concentricityMedianOffsetMm(0, 0.25).radialMm).toBeCloseTo(0.125, 6);
+    expect(isPointOutOfZone(concentricityMedianOffsetMm(0, 0.42).radialMm, 0.25)).toBe(true);
+
+    // Symmetry: max lateral offset at (+1, +1) equals e/2
+    expect(symmetryMedianOffsetMm(1, 1, 0.25)).toBeCloseTo(0.125, 6);
+    expect(isPointOutOfZone(symmetryMedianOffsetMm(1, 1, 0.42), 0.25)).toBe(true);
   });
 });

@@ -237,10 +237,13 @@ export interface Translations {
     categoryForm: string;
     categoryProfile: string;
     categoryOrientation: string;
+    categoryLocation: string;
     noDatumBadge: string;
     datumActiveBadge: string;
     datumRequiredBadge: string;
+    datumRequiredGenericBadge: string;
     orientationDatumNote: string;
+    locationDatumNote: string;
     referenceLabel: string;
     refFree: string;
     refDatumA: string;
@@ -739,16 +742,20 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     gdt3d: {
       title: 'Interactive 3D GD&T Visualizer',
-      subtitle: 'Form, Profile & Orientation Tolerances — drag to orbit, zoom, and inspect real-time surface error vs. cyan tolerance zones',
+      subtitle: 'Form, Profile, Orientation & Location Tolerances — orbit, zoom, and inspect real-time error vs. cyan tolerance zones',
       standardRef: 'ISO 1101 · ASME Y14.5',
       categoryForm: 'Form',
       categoryProfile: 'Profile',
       categoryOrientation: 'Orientation',
+      categoryLocation: 'Location',
       noDatumBadge: 'No Datum Required',
       datumActiveBadge: 'Datum A Active',
       datumRequiredBadge: 'Datum A Required',
+      datumRequiredGenericBadge: 'Datum Required',
       orientationDatumNote:
         'Orientation tolerances always require a datum reference: the cyan tolerance zone is strictly locked in angle to Datum A (gold base plane), while floating in height/distance.',
+      locationDatumNote:
+        'Location tolerances lock both position and orientation of the cyan tolerance zone strictly to the highlighted gold Datum Reference Frame (A / B / C).',
       referenceLabel: 'Datum Reference',
       refFree: 'Free (Form Only)',
       refDatumA: 'Datum A (Fixed to Base)',
@@ -756,7 +763,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         'Without a datum, the cyan tolerance zone floats freely to control only the shape (form) of the contour.',
       datumExplanationA:
         'Adding Datum A locks the tolerance zone’s height and orientation relative to the highlighted gold base plane.',
-      legendDatumA: 'Datum A (Base Plane)',
+      legendDatumA: 'Datum Reference',
       fcfLabel: 'Feature Control Frame',
       toleranceSlider: 'Tolerance Zone (t)',
       errorSlider: 'Actual Surface Error (e)',
@@ -858,6 +865,33 @@ export const TRANSLATIONS: Record<Language, Translations> = {
             'All points on the inclined face must lie between two parallel planes separated by {t} mm oriented at the exact basic angle of 45° relative to Datum plane A.',
           inspectionTip:
             'Set up a precision sine bar with gauge blocks (from the Gauge Block Stack tab!) to tilt Datum A by exactly 45° so the angled face lies horizontal, then sweep a dial test indicator across it.',
+        },
+        position: {
+          name: 'Position (True Position)',
+          shortName: 'Position',
+          zoneSummary: 'Cylindrical zone Øt centered on True Position [X, Y], perpendicular to A',
+          ruleTemplate:
+            'The actual axis of the hole/pin must lie completely within a cylindrical tolerance zone of diameter ∅{t} mm centered at the basic True Position [X, Y] referenced to Datums A, B, and C (diametral error = 2 × radial offset).',
+          inspectionTip:
+            'Inspect on a CMM using Datum Reference Frame A|B|C to compute 2√(ΔX² + ΔY²), or verify rapidly on the shop floor using a hardened functional Go-gauge (receiving fixture).',
+        },
+        concentricity: {
+          name: 'Concentricity (Coaxiality)',
+          shortName: 'Concentricity',
+          zoneSummary: 'Cylindrical zone Øt strictly coaxial with Datum Axis A',
+          ruleTemplate:
+            'All derived median points of the stepped journal must lie within a cylindrical tolerance zone of diameter ∅{t} mm strictly coaxial with Datum Axis A.',
+          inspectionTip:
+            'Measure on a CMM by probing diametrically opposing surface pairs to construct derived median points (or check via precision V-block + opposing dial indicators). Note: ASME Y14.5-2018 recommends Position or Runout for most rotating shafts.',
+        },
+        symmetry: {
+          name: 'Symmetry',
+          shortName: 'Symmetry',
+          zoneSummary: 'Two parallel planes separated by t (±t/2), centered on Datum Plane A',
+          ruleTemplate:
+            'All derived median points of the central slot must lie between two parallel planes separated by {t} mm (±{halfT} mm), strictly centered on Datum Center Plane A.',
+          inspectionTip:
+            'Inspect on a CMM by probing opposing slot walls against the outer Datum A center plane, or flip the block on a granite surface plate with a height gauge & dial test indicator to measure center-plane offset.',
         },
       },
     },
@@ -1320,16 +1354,20 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     gdt3d: {
       title: 'Mô phỏng 3D Dung sai Hình học (GD&T)',
-      subtitle: 'Dung sai Hình dạng, Biên dạng & Hướng — xoay, thu phóng 3D và kiểm tra sai lệch trực quan theo miền dung sai',
+      subtitle: 'Dung sai Hình dạng, Biên dạng, Hướng & Vị trí — xoay, thu phóng 3D và kiểm tra sai lệch trực quan',
       standardRef: 'ISO 1101 · TCVN 5906',
       categoryForm: 'Hình dạng',
       categoryProfile: 'Biên dạng',
       categoryOrientation: 'Hướng',
+      categoryLocation: 'Vị trí',
       noDatumBadge: 'Không cần mặt chuẩn',
       datumActiveBadge: 'Đang khóa Chuẩn A',
       datumRequiredBadge: 'Bắt buộc có mặt chuẩn A',
+      datumRequiredGenericBadge: 'Bắt buộc có chuẩn',
       orientationDatumNote:
         'Dung sai hướng luôn bắt buộc mặt chuẩn: miền dung sai xanh lam bị khóa chặt góc (0° / 90° / 45°) so với Mặt chuẩn A (màu vàng kim).',
+      locationDatumNote:
+        'Dung sai vị trí khóa chặt cả tọa độ lẫn phương của miền dung sai xanh lam theo Hệ mặt chuẩn màu vàng kim (A / B / C).',
       referenceLabel: 'Tham chiếu Mặt chuẩn',
       refFree: 'Tự do (Chỉ hình dạng)',
       refDatumA: 'Chuẩn A (Cố định theo đáy)',
@@ -1337,7 +1375,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         'Khi không ghi mặt chuẩn, miền dung sai xanh lam nổi tự do để chỉ kiểm soát hình dạng đường/mặt cong.',
       datumExplanationA:
         'Bổ sung Chuẩn A sẽ khóa chặt vị trí và hướng của miền dung sai so với mặt phẳng đáy màu vàng kim.',
-      legendDatumA: 'Mặt chuẩn A (Đáy)',
+      legendDatumA: 'Chuẩn tham chiếu',
       fcfLabel: 'Khung Dung sai (FCF)',
       toleranceSlider: 'Miền dung sai (t)',
       errorSlider: 'Sai lệch thực tế (e)',
@@ -1439,6 +1477,33 @@ export const TRANSLATIONS: Record<Language, Translations> = {
             'Mọi điểm trên mặt nghiêng phải nằm giữa hai mặt phẳng song song cách nhau {t} mm và nghiêng đúng góc cơ sở 45° so với mặt chuẩn A.',
           inspectionTip:
             'Dùng thước sin (Sine bar) kết hợp bộ căn mẫu (tra trực tiếp ở tab Tổ hợp Căn mẫu!) kê nghiêng mặt chuẩn A đúng 45° để mặt nghiêng nằm ngang, sau đó rà bằng đồng hồ so.',
+        },
+        position: {
+          name: 'Độ vị trí (Vị trí đúng)',
+          shortName: 'Độ vị trí',
+          zoneSummary: 'Miền trụ Øt đặt tại tâm lý thuyết [X, Y], vuông góc chuẩn A',
+          ruleTemplate:
+            'Đường tâm thực tế của lỗ/chốt phải nằm trọn trong miền trụ đường kính ∅{t} mm có tâm tại vị trí lý thuyết [X, Y] so với hệ chuẩn A, B, C (sai lệch đường kính = 2 × độ lệch tâm).',
+          inspectionTip:
+            'Đo trên máy CMM theo hệ chuẩn A|B|C để tính 2√(ΔX² + ΔY²), hoặc kiểm tra nhanh tại xưởng bằng dưỡng kiểm chức năng (Functional Go-gauge).',
+        },
+        concentricity: {
+          name: 'Độ đồng tâm / đồng trục',
+          shortName: 'Độ đồng tâm',
+          zoneSummary: 'Miền trụ Øt đồng trục tuyệt đối với Đường tâm chuẩn A',
+          ruleTemplate:
+            'Tất cả các điểm trung tâm suy dẫn của bậc trục phải nằm trọn trong miền trụ đường kính ∅{t} mm đồng trục tuyệt đối với Đường tâm chuẩn A.',
+          inspectionTip:
+            'Đo trên máy CMM bằng cách rà các cặp điểm đối xứng qua tâm để dựng tập điểm trung tâm (hoặc khối V + cặp đồng hồ so đối xứng). Lưu ý: ASME Y14.5-2018 khuyến nghị dùng Độ vị trí hoặc Độ đảo cho trục quay.',
+        },
+        symmetry: {
+          name: 'Độ đối xứng',
+          shortName: 'Độ đối xứng',
+          zoneSummary: 'Hai mặt phẳng song song cách nhau t (±t/2), đối xứng qua Mặt phẳng chuẩn A',
+          ruleTemplate:
+            'Mọi điểm trung tâm suy dẫn của rãnh then phải nằm giữa hai mặt phẳng song song cách nhau {t} mm (±{halfT} mm), đối xứng chặt qua Mặt phẳng tâm chuẩn A.',
+          inspectionTip:
+            'Đo trên máy CMM bằng cách đối chiếu hai thành rãnh với mặt phẳng tâm chuẩn A ngoài, hoặc lật chi tiết trên bàn máp granite kết hợp thước đo cao và đồng hồ so.',
         },
       },
     },
