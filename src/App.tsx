@@ -16,6 +16,7 @@ import {
   ArrowDownToLine,
   Flame,
   Cog,
+  Layers,
 } from 'lucide-react';
 import {
   calculateFit,
@@ -42,8 +43,9 @@ import { TransitionProbabilityCard } from './components/TransitionProbabilityCar
 import { MeasurementCheckerCard } from './components/MeasurementCheckerCard';
 import { FitWizardModal, type WizardFitSelection } from './components/FitWizardModal';
 import { Iso2768Tab } from './components/Iso2768Tab';
+import { GaugeBlockTab } from './components/GaugeBlockTab';
 
-type ActiveTab = 'iso286' | 'iso2768';
+type ActiveTab = 'iso286' | 'iso2768' | 'gaugeBlocks';
 
 function formatDev(valUm: number, unit: DisplayUnit): string {
   return unit === 'mm' ? `${formatDeviationMm(valUm)} mm` : `${formatDeviationUm(valUm)} µm`;
@@ -301,30 +303,42 @@ export function App() {
         </div>
 
         {/* Sub-bar Tab Switcher */}
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center gap-1 border-t border-slate-200/70 dark:border-slate-800/70">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 flex flex-wrap items-center gap-x-1 gap-y-0.5 border-t border-slate-200/70 dark:border-slate-800/70">
           <button
             type="button"
             onClick={() => setActiveTab('iso286')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'iso286'
                 ? 'border-sky-500 text-sky-600 dark:text-sky-400'
                 : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
             {t.tabs.iso286}
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('iso2768')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'iso2768'
                 ? 'border-sky-500 text-sky-600 dark:text-sky-400'
                 : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
-            <Table2 className="w-3.5 h-3.5" />
+            <Table2 className="w-3.5 h-3.5 shrink-0" />
             {t.tabs.iso2768}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('gaugeBlocks')}
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+              activeTab === 'gaugeBlocks'
+                ? 'border-sky-500 text-sky-600 dark:text-sky-400'
+                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5 shrink-0" />
+            {t.tabs.gaugeBlocks}
           </button>
         </div>
       </header>
@@ -333,6 +347,8 @@ export function App() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
         {activeTab === 'iso2768' ? (
           <Iso2768Tab t={t} />
+        ) : activeTab === 'gaugeBlocks' ? (
+          <GaugeBlockTab activeFit={result} isDark={isDark} t={t} />
         ) : (
           <div className="space-y-5">
             {/* Quick Input Bar */}

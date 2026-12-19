@@ -1,5 +1,6 @@
 import type { AssemblyTier, FitType, MachiningTier, WorkshopNoteKey } from '../utils/iso286Engine';
 import type { Iso2768Class } from '../utils/iso2768Engine';
+import type { GaugeBlockErrorCode, GaugeBlockSeriesKey } from '../utils/gaugeBlockEngine';
 
 export type Language = 'en' | 'vi';
 
@@ -16,6 +17,7 @@ export interface Translations {
   tabs: {
     iso286: string;
     iso2768: string;
+    gaugeBlocks: string;
   };
   theme: {
     dark: string;
@@ -190,6 +192,42 @@ export interface Translations {
     calloutExample: string;
     noteText: string;
   };
+  gaugeBlocks: {
+    title: string;
+    subtitle: string;
+    standardRef: string;
+    targetDimension: string;
+    precisionHint: string;
+    setSelectorLabel: string;
+    setM1Label: string;
+    setM2Label: string;
+    piecesUnit: string;
+    toggleComposition: string;
+    hideComposition: string;
+    compositionRange: string;
+    compositionStep: string;
+    compositionQty: string;
+    compositionTotal: string;
+    quickFillFromFit: string;
+    examplesLabel: string;
+    blocksUsed: string;
+    optimalBadge: string;
+    highCountBadge: string;
+    exactSumVerified: string;
+    visualStackTitle: string;
+    visualStackSubtitle: string;
+    totalLength: string;
+    traceTitle: string;
+    colStep: string;
+    colRemaining: string;
+    colSelectedBlock: string;
+    colNewRemainder: string;
+    colSeries: string;
+    seriesNames: Record<GaugeBlockSeriesKey, string>;
+    errors: Record<GaugeBlockErrorCode, string>;
+    switchSetSuggestion: string;
+    metrologyTip: string;
+  };
   footer: {
     reference: string;
     precisionNote: string;
@@ -204,6 +242,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     tabs: {
       iso286: 'ISO 286 Fits & Limits',
       iso2768: 'ISO 2768-1 General Tolerances',
+      gaugeBlocks: 'Gauge Block Stack',
     },
     theme: {
       dark: 'Dark',
@@ -595,6 +634,58 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       noteText:
         'For nominal sizes below 0.5 mm (linear/chamfer), ISO 2768-1 requires tolerances to be indicated directly adjacent to the dimension on the drawing.',
     },
+    gaugeBlocks: {
+      title: 'Metric Gauge Block Stack Calculator',
+      subtitle: 'Minimum-block right-to-left wringing selection for 88-piece metric sets (M88/1 & M88/2)',
+      standardRef: 'ISO 3650 · 88-Piece Metric Sets',
+      targetDimension: 'Target Dimension (mm)',
+      precisionHint: 'Step 0.0005 mm (up to 4 decimals)',
+      setSelectorLabel: 'Gauge Block Set',
+      setM1Label: 'Set M88/1',
+      setM2Label: 'Set M88/2',
+      piecesUnit: 'pcs',
+      toggleComposition: 'View 88-pc Set Composition',
+      hideComposition: 'Hide Set Composition',
+      compositionRange: 'Nominal Range',
+      compositionStep: 'Step',
+      compositionQty: 'Qty',
+      compositionTotal: 'Total Unique Blocks',
+      quickFillFromFit: 'Quick-Fill from Active Fit',
+      examplesLabel: 'Examples',
+      blocksUsed: 'Blocks Used',
+      optimalBadge: 'Optimal (≤ 5 blocks)',
+      highCountBadge: '> 5 blocks (higher wring uncertainty)',
+      exactSumVerified: 'Exact Sum Verified',
+      visualStackTitle: 'Visual Wrung Block Stack',
+      visualStackSubtitle: 'Proportional steel gauge blocks wrung face-to-face (each block used at most once)',
+      totalLength: 'Total',
+      traceTitle: 'Step-by-Step Subtraction Trace (Right-to-Left Method)',
+      colStep: '#',
+      colRemaining: 'Remaining (mm)',
+      colSelectedBlock: 'Selected Block (−)',
+      colNewRemainder: 'New Remainder',
+      colSeries: 'Series',
+      seriesNames: {
+        half_micron: '0.0005 mm Base',
+        thousandth: '0.001 mm Series',
+        hundredth: '0.01 mm Series',
+        half_mm: '0.5 mm Series',
+        tens_mm: '10 mm Series',
+      },
+      errors: {
+        invalid_number: 'Enter a valid numeric target dimension in mm.',
+        non_positive: 'Target dimension must be greater than 0 mm.',
+        invalid_precision:
+          'Dimension must be an exact multiple of 0.0005 mm (finest increment available in 88-piece sets).',
+        exceeds_max:
+          'Target dimension exceeds the maximum stackable length of this 88-piece gauge block set.',
+        too_small_for_set:
+          'Cannot form this exact small dimension with the selected set without repeating blocks (check the minimum 1.00x / 2.00x base blocks required for fine decimals).',
+      },
+      switchSetSuggestion: 'Switch to',
+      metrologyTip:
+        'Metrology best practice: use 5 or fewer wrung blocks whenever possible to minimize cumulative wringing film error and thermal drift.',
+    },
     footer: {
       reference: 'Compliant with ISO 286-1:2010, ISO 286-2:2010, TCVN 2244-99 & ISO 2768-1:1989.',
       precisionNote: 'All deviations computed in µm and formatted with exact ISO rounding.',
@@ -607,6 +698,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     tabs: {
       iso286: 'Dung sai & Lắp ghép ISO 286',
       iso2768: 'Dung sai chung ISO 2768-1',
+      gaugeBlocks: 'Tổ hợp Căn mẫu',
     },
     theme: {
       dark: 'Tối',
@@ -997,6 +1089,58 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       calloutExample: 'Ghi chú khung tên bản vẽ',
       noteText:
         'Với kích thước danh nghĩa nhỏ hơn 0.5 mm (kích thước dài hoặc vát mép), ISO 2768-1 yêu cầu ghi trực tiếp dung sai bên cạnh kích thước trên bản vẽ.',
+    },
+    gaugeBlocks: {
+      title: 'Tổ hợp Căn mẫu Đo lường (Gauge Blocks)',
+      subtitle: 'Thuật toán chọn ít căn nhất theo phương pháp khử số thập phân từ phải sang trái (Bộ 88 căn M88/1 & M88/2)',
+      standardRef: 'ISO 3650 · Bộ 88 Căn mẫu',
+      targetDimension: 'Kích thước cần tổ hợp (mm)',
+      precisionHint: 'Bội số 0.0005 mm (tối đa 4 chữ số thập phân)',
+      setSelectorLabel: 'Chọn Bộ Căn mẫu',
+      setM1Label: 'Bộ căn M88/1',
+      setM2Label: 'Bộ căn M88/2',
+      piecesUnit: 'căn',
+      toggleComposition: 'Xem thành phần bộ 88 căn',
+      hideComposition: 'Ẩn thành phần bộ căn',
+      compositionRange: 'Dải kích thước',
+      compositionStep: 'Bước nhảy',
+      compositionQty: 'Số lượng',
+      compositionTotal: 'Tổng số căn duy nhất',
+      quickFillFromFit: 'Điền nhanh từ Kiểu lắp hiện tại',
+      examplesLabel: 'Ví dụ mẫu',
+      blocksUsed: 'Số căn sử dụng',
+      optimalBadge: 'Tối ưu (≤ 5 căn)',
+      highCountBadge: '> 5 căn (tăng sai số ghép dính)',
+      exactSumVerified: 'Đã kiểm chứng tổng chính xác',
+      visualStackTitle: 'Sơ đồ Ghép khối Căn mẫu',
+      visualStackSubtitle: 'Các căn mẫu thép chuẩn được ghép dính mặt-với-mặt (mỗi căn dùng tối đa 1 lần)',
+      totalLength: 'Tổng dài',
+      traceTitle: 'Bảng Khử số Từng bước (Từ phải sang trái)',
+      colStep: '#',
+      colRemaining: 'Giá trị còn lại (mm)',
+      colSelectedBlock: 'Căn mẫu chọn (−)',
+      colNewRemainder: 'Còn dư mới',
+      colSeries: 'Nhóm căn',
+      seriesNames: {
+        half_micron: 'Căn cơ sở 0.0005 mm',
+        thousandth: 'Nhóm bước 0.001 mm',
+        hundredth: 'Nhóm bước 0.01 mm',
+        half_mm: 'Nhóm bước 0.5 mm',
+        tens_mm: 'Nhóm bước 10 mm',
+      },
+      errors: {
+        invalid_number: 'Vui lòng nhập kích thước mục tiêu hợp lệ theo đơn vị mm.',
+        non_positive: 'Kích thước mục tiêu phải lớn hơn 0 mm.',
+        invalid_precision:
+          'Kích thước phải là bội số chính xác của 0.0005 mm (bước nhỏ nhất của bộ 88 căn mẫu).',
+        exceeds_max:
+          'Kích thước mục tiêu vượt quá tổng chiều dài tối đa có thể tổ hợp của bộ 88 căn mẫu này.',
+        too_small_for_set:
+          'Không thể ghép chính xác kích thước nhỏ này bằng bộ căn đang chọn mà không dùng trùng căn (do các căn thập phân bắt đầu từ 1.00x hoặc 2.00x mm).',
+      },
+      switchSetSuggestion: 'Chuyển sang',
+      metrologyTip:
+        'Nguyên tắc đo lường chuẩn: ưu tiên ghép tối đa 5 căn mẫu để giảm thiểu sai số màng dầu ghép dính và sai số giãn nở nhiệt.',
     },
     footer: {
       reference: 'Tuân thủ chuẩn ISO 286-1:2010, ISO 286-2:2010, TCVN 2244-99 & ISO 2768-1:1989.',
