@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ALL_GDT_SYMBOLS,
   GDT_FORM_SYMBOLS,
+  GDT_PROFILE_SYMBOLS,
   isGdtFormPass,
   isPointOutOfZone,
   normalizedCircularityShape,
   normalizeFieldToUnit,
   rawCylindricityShape,
   rawFlatnessShape,
+  rawProfileLineError,
+  rawProfileSurfaceError,
   rawStraightnessShape,
+  trueProfileLineNormal,
+  trueProfileSurfaceNormal,
 } from './gdtFormMath';
 
 describe('GD&T Phase 1 Form Tolerances Math & Violation Checks', () => {
@@ -66,5 +72,41 @@ describe('GD&T Phase 1 Form Tolerances Math & Violation Checks', () => {
     expect(isPointOutOfZone(-0.125, 0.25)).toBe(false);
     expect(isPointOutOfZone(0.13, 0.25)).toBe(true);
     expect(isPointOutOfZone(-0.14, 0.25)).toBe(true);
+  });
+
+  it('Provides Phase 2 Profile symbols (⌒, ⌓) with normalized error fields and unit normals', () => {
+    expect(GDT_PROFILE_SYMBOLS.map((s) => s.id)).toEqual(['profileLine', 'profileSurface']);
+    expect(GDT_PROFILE_SYMBOLS.map((s) => s.symbol)).toEqual(['⌒', '⌓']);
+    expect(GDT_PROFILE_SYMBOLS.every((s) => s.supportsDatum)).toBe(true);
+    expect(ALL_GDT_SYMBOLS.length).toBe(6);
+
+    // Check unit normal lengths for Profile of a Line and Profile of a Surface
+    for (const x of [-1.8, -0.5, 0, 0.9, 1.8]) {
+      const [nx, ny] = trueProfileLineNormal(x, 2.1);
+      expect(Math.hypot(nx, ny)).toBeCloseTo(1, 6);
+      expect(ny).toBeGreaterThan(0);
+
+      const [sx, sy, sz] = trueProfileSurfaceNormal(x, 0.7, 2.0, 1.4);
+      expect(Math.hypot(sx, sy, sz)).toBeCloseTo(1, 6);
+      expect(sy).toBeGreaterThan(0);
+    }
+
+    // Check Profile error fields normalize strictly to [-1, +1]
+    const lineSamples = new Float32Array(80);
+    for (let i = 0; i < 80; i++) lineSamples[i] = rawProfileLineError((i / 79) * 2 - 1);
+    const lineNorm = normalizeFieldToUnit(lineSamples);
+    expect(Math.min(...lineNorm)).toBeCloseTo(-1, 5);
+    expect(Math.max(...lineNorm)).toBeCloseTo(1, 5);
+
+    const surfSamples = new Float32Array(25 * 25);
+    let k = 0;
+    for (let i = 0; i < 25; i++) {
+      for (let j = 0; j < 25; j++) {
+        surfSamples[k++] = rawProfileSurfaceError((i / 24) * 2 - 1, (j / 24) * 2 - 1);
+      }
+    }
+    const surfNorm = normalizeFieldToUnit(surfSamples);
+    expect(Math.min(...surfNorm)).toBeCloseTo(-1, 5);
+    expect(Math.max(...surfNorm)).toBeCloseTo(1, 5);
   });
 });

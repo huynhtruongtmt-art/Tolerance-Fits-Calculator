@@ -1,45 +1,89 @@
 /**
- * Pure mathematical shape functions & violation checks for Phase 1 GD&T Form Tolerances
- * (ISO 1101 / ASME Y14.5): Flatness, Straightness, Circularity, Cylindricity.
+ * Pure mathematical shape functions & violation checks for GD&T 3D Tolerances
+ * (ISO 1101 / ASME Y14.5):
+ *   - Phase 1 (Form): Flatness, Straightness, Circularity, Cylindricity
+ *   - Phase 2 (Profile): Profile of a Line, Profile of a Surface
  *
- * Every shape function is strictly normalized to [-1, +1] so that multiplying by (e / 2)
- * guarantees an exact peak-to-valley form error of `e` (mm) centered inside ±(t / 2).
+ * Every deformation field is strictly normalized to [-1, +1] so that multiplying by (e / 2)
+ * guarantees an exact peak-to-valley error of `e` (mm) centered inside ±(t / 2).
  */
 
-export type GdtFormType = 'flatness' | 'straightness' | 'circularity' | 'cylindricity';
+export type GdtCategory = 'form' | 'profile';
+
+export type GdtFormType =
+  | 'flatness'
+  | 'straightness'
+  | 'circularity'
+  | 'cylindricity'
+  | 'profileLine'
+  | 'profileSurface';
 
 export interface GdtSymbolMeta {
   id: GdtFormType;
+  category: GdtCategory;
   symbol: string;
   isoCode: string;
+  supportsDatum: boolean;
   defaultCameraPos: [number, number, number];
 }
 
 export const GDT_FORM_SYMBOLS: GdtSymbolMeta[] = [
   {
     id: 'flatness',
+    category: 'form',
     symbol: '⏥',
     isoCode: 'ISO 1101 · 17.1',
+    supportsDatum: false,
     defaultCameraPos: [4.6, 3.1, 4.6],
   },
   {
     id: 'straightness',
+    category: 'form',
     symbol: '⎯',
     isoCode: 'ISO 1101 · 17.2',
+    supportsDatum: false,
     defaultCameraPos: [3.2, 2.3, 4.8],
   },
   {
     id: 'circularity',
+    category: 'form',
     symbol: '○',
     isoCode: 'ISO 1101 · 17.3',
+    supportsDatum: false,
     defaultCameraPos: [2.8, 1.9, 4.7],
   },
   {
     id: 'cylindricity',
+    category: 'form',
     symbol: '⌭',
     isoCode: 'ISO 1101 · 17.4',
+    supportsDatum: false,
     defaultCameraPos: [4.1, 2.4, 4.5],
   },
+];
+
+export const GDT_PROFILE_SYMBOLS: GdtSymbolMeta[] = [
+  {
+    id: 'profileLine',
+    category: 'profile',
+    symbol: '⌒',
+    isoCode: 'ISO 1101 · 17.5',
+    supportsDatum: true,
+    defaultCameraPos: [2.6, 2.2, 5.1],
+  },
+  {
+    id: 'profileSurface',
+    category: 'profile',
+    symbol: '⌓',
+    isoCode: 'ISO 1101 · 17.6',
+    supportsDatum: true,
+    defaultCameraPos: [4.7, 3.1, 4.7],
+  },
+];
+
+export const ALL_GDT_SYMBOLS: GdtSymbolMeta[] = [
+  ...GDT_FORM_SYMBOLS,
+  ...GDT_PROFILE_SYMBOLS,
 ];
 
 /**
@@ -74,6 +118,84 @@ export function rawCylindricityShape(theta: number, zNorm: number): number {
 }
 
 /**
+ * True theoretical 2D cam/S-curve profile height y(x) for Profile of a Line (x in [-halfW, +halfW]).
+ */
+export function trueProfileLineY(x: number, halfW: number): number {
+  const u = x / halfW; // [-1, 1]
+  return 0.48 + 0.34 * Math.cos(Math.PI * u * 0.65) + 0.26 * Math.sin(Math.PI * u);
+}
+
+/**
+ * Exact upward-pointing 2D unit normal (nx, ny) for the theoretical Profile of a Line curve.
+ */
+export function trueProfileLineNormal(x: number, halfW: number): [number, number] {
+  const u = x / halfW;
+  const dydu =
+    -0.34 * (Math.PI * 0.65) * Math.sin(Math.PI * u * 0.65) +
+    0.26 * Math.PI * Math.cos(Math.PI * u);
+  const dydx = dydu / halfW;
+  const len = Math.hypot(-dydx, 1);
+  return [-dydx / len, 1 / len];
+}
+
+/**
+ * Raw Profile of a Line deviation along normalized u in [-1, 1].
+ */
+export function rawProfileLineError(u: number): number {
+  return 0.68 * Math.sin(2.0 * Math.PI * u) + 0.32 * Math.cos(1.5 * Math.PI * u);
+}
+
+/**
+ * True theoretical doubly-curved 3D sculpted contour height y(x, z) for Profile of a Surface.
+ */
+export function trueProfileSurfaceY(
+  x: number,
+  z: number,
+  halfW: number,
+  halfD: number,
+): number {
+  const u = x / halfW;
+  const v = z / halfD;
+  return (
+    0.42 +
+    0.38 * Math.cos(Math.PI * u * 0.5) * Math.cos(Math.PI * v * 0.45) +
+    0.22 * Math.sin(Math.PI * u * 0.85)
+  );
+}
+
+/**
+ * Exact upward-pointing 3D unit normal (nx, ny, nz) for the theoretical Profile of a Surface.
+ */
+export function trueProfileSurfaceNormal(
+  x: number,
+  z: number,
+  halfW: number,
+  halfD: number,
+): [number, number, number] {
+  const u = x / halfW;
+  const v = z / halfD;
+  const dydu =
+    -0.38 * (Math.PI * 0.5) * Math.sin(Math.PI * u * 0.5) * Math.cos(Math.PI * v * 0.45) +
+    0.22 * (Math.PI * 0.85) * Math.cos(Math.PI * u * 0.85);
+  const dydv =
+    -0.38 * (Math.PI * 0.45) * Math.cos(Math.PI * u * 0.5) * Math.sin(Math.PI * v * 0.45);
+  const dydx = dydu / halfW;
+  const dydz = dydv / halfD;
+  const len = Math.hypot(-dydx, 1, -dydz);
+  return [-dydx / len, 1 / len, -dydz / len];
+}
+
+/**
+ * Raw Profile of a Surface deviation along normalized u, v in [-1, 1].
+ */
+export function rawProfileSurfaceError(u: number, v: number): number {
+  return (
+    0.62 * Math.sin(1.4 * Math.PI * u) * Math.cos(Math.PI * v * 0.85) +
+    0.38 * Math.cos(1.1 * Math.PI * u + 0.8 * Math.PI * v)
+  );
+}
+
+/**
  * Normalize an arbitrary array of sample values so min = -1 and max = +1 (centered at 0).
  */
 export function normalizeFieldToUnit(values: Float32Array): Float32Array {
@@ -94,7 +216,7 @@ export function normalizeFieldToUnit(values: Float32Array): Float32Array {
 }
 
 /**
- * True when actual form error e is within tolerance t (with floating-point guard).
+ * True when actual error e is within tolerance t (with floating-point guard).
  */
 export function isGdtFormPass(errorMm: number, toleranceMm: number): boolean {
   return errorMm <= toleranceMm + 1e-6;

@@ -2,13 +2,19 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
-  GDT_FORM_SYMBOLS,
+  ALL_GDT_SYMBOLS,
   isPointOutOfZone,
   normalizedCircularityShape,
   normalizeFieldToUnit,
   rawCylindricityShape,
   rawFlatnessShape,
+  rawProfileLineError,
+  rawProfileSurfaceError,
   rawStraightnessShape,
+  trueProfileLineNormal,
+  trueProfileLineY,
+  trueProfileSurfaceNormal,
+  trueProfileSurfaceY,
   type GdtFormType,
 } from '../utils/gdtFormMath';
 
@@ -16,6 +22,7 @@ interface GdtCanvas3DProps {
   formType: GdtFormType;
   toleranceMm: number;
   errorMm: number;
+  useDatumA: boolean;
   autoRotate: boolean;
   resetSignal: number;
   isDark: boolean;
@@ -24,7 +31,7 @@ interface GdtCanvas3DProps {
 
 interface FormSceneController {
   group: THREE.Group;
-  update: (toleranceMm: number, errorMm: number) => void;
+  update: (toleranceMm: number, errorMm: number, useDatumA: boolean) => void;
 }
 
 // Exaggerated visual scale (world units per mm) for crystal-clear 3D comprehension
@@ -44,13 +51,117 @@ function disposeObject3D(root: THREE.Object3D): void {
       mesh.geometry.dispose();
     }
     if (mesh.material) {
+      const disposeMat = (m: THREE.Material) => {
+        const anyMat = m as THREE.MeshBasicMaterial | THREE.SpriteMaterial;
+        if (anyMat.map) {
+          anyMat.map.dispose();
+        }
+        m.dispose();
+      };
       if (Array.isArray(mesh.material)) {
-        mesh.material.forEach((m) => m.dispose());
+        mesh.material.forEach(disposeMat);
       } else {
-        mesh.material.dispose();
+        disposeMat(mesh.material);
       }
     }
   });
+}
+
+function createDatumABaseGroup(
+  width: number,
+  depth: number,
+  yBase: number,
+  lockLineTargets: Array<[number, number, number]>,
+): THREE.Group {
+  const g = new THREE.Group();
+  const pw = width + 0.65;
+  const pd = depth + 0.65;
+
+  // Translucent glowing amber/gold Datum A reference plane
+  const planeGeo = new THREE.PlaneGeometry(pw, pd);
+  planeGeo.rotateX(-Math.PI / 2);
+  const planeMat = new THREE.MeshBasicMaterial({
+    color: 0xf59e0b,
+    transparent: true,
+    opacity: 0.24,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const plane = new THREE.Mesh(planeGeo, planeMat);
+  plane.position.y = yBase;
+  g.add(plane);
+
+  // Crisp gold perimeter frame
+  const hw = pw / 2;
+  const hd = pd / 2;
+  const borderPts = [
+    new THREE.Vector3(-hw, yBase, -hd),
+    new THREE.Vector3(hw, yBase, -hd),
+    new THREE.Vector3(hw, yBase, hd),
+    new THREE.Vector3(-hw, yBase, hd),
+    new THREE.Vector3(-hw, yBase, -hd),
+  ];
+  const borderGeo = new THREE.BufferGeometry().setFromPoints(borderPts);
+  const borderMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.95 });
+  g.add(new THREE.Line(borderGeo, borderMat));
+
+  // Subtle gold datum grid
+  const gridPts: THREE.Vector3[] = [];
+  for (let i = 1; i < 6; i++) {
+    const x = -hw + (pw * i) / 6;
+    gridPts.push(new THREE.Vector3(x, yBase, -hd), new THREE.Vector3(x, yBase, hd));
+  }
+  for (let j = 1; j < 4; j++) {
+    const z = -hd + (pd * j) / 4;
+    gridPts.push(new THREE.Vector3(-hw, yBase, z), new THREE.Vector3(hw, yBase, z));
+  }
+  const gridGeo = new THREE.BufferGeometry().setFromPoints(gridPts);
+  const gridMat = new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.35 });
+  g.add(new THREE.LineSegments(gridGeo, gridMat));
+
+  // Vertical golden datum-lock lines rising from Datum A base up to the profile zone
+  if (lockLineTargets.length > 0) {
+    const lockPts: THREE.Vector3[] = [];
+    for (const [tx, ty, tz] of lockLineTargets) {
+      lockPts.push(new THREE.Vector3(tx, yBase, tz), new THREE.Vector3(tx, ty, tz));
+    }
+    const lockGeo = new THREE.BufferGeometry().setFromPoints(lockPts);
+    const lockMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.72 });
+    g.add(new THREE.LineSegments(lockGeo, lockMat));
+  }
+
+  // Crisp 3D CanvasTexture "DATUM A" sprite badge at the front-right edge
+  if (typeof document !== 'undefined') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 80;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.roundRect(6, 6, 244, 68, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 34px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('DATUM A', 128, 41);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(spriteMat);
+      sprite.scale.set(1.18, 0.37, 1);
+      sprite.position.set(hw + 0.2, yBase + 0.18, hd + 0.15);
+      g.add(sprite);
+    }
+  }
+
+  return g;
 }
 
 function createCyanZonePlane(width: number, depth: number): THREE.Group {
@@ -782,10 +893,494 @@ function buildCylindricityScene(): FormSceneController {
   return { group, update };
 }
 
+/**
+ * 5. PROFILE OF A LINE (⌒): Extruded S-curve cam billet with a highlighted 2D cross-section
+ *    slice line deformed along exact curve normals inside two parallel cyan offset curves (±t/2),
+ *    plus optional glowing gold Datum A base plane.
+ */
+function buildProfileLineScene(): FormSceneController {
+  const group = new THREE.Group();
+  const blockW = 4.2;
+  const halfW = blockW / 2;
+  const blockD = 2.4;
+  const yBot = -0.68;
+
+  // Build extruded cam-like S-curve block along Z-axis
+  const shape = new THREE.Shape();
+  const shapeSegs = 84;
+  shape.moveTo(-halfW, yBot);
+  for (let i = 0; i <= shapeSegs; i++) {
+    const x = -halfW + (blockW * i) / shapeSegs;
+    shape.lineTo(x, trueProfileLineY(x, halfW));
+  }
+  shape.lineTo(halfW, yBot);
+  shape.closePath();
+
+  const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: blockD,
+    bevelEnabled: false,
+    curveSegments: 1,
+  });
+  extrudeGeo.translate(0, 0, -blockD / 2);
+
+  const steelMat = new THREE.MeshStandardMaterial({
+    color: 0x7a8a9e,
+    metalness: 0.62,
+    roughness: 0.35,
+    transparent: true,
+    opacity: 0.68,
+  });
+  group.add(new THREE.Mesh(extrudeGeo, steelMat));
+
+  // Subtle inspection slice plane frame at z = 0
+  const slicePlaneGeo = new THREE.PlaneGeometry(blockW + 0.6, 2.35);
+  const slicePlaneMat = new THREE.MeshBasicMaterial({
+    color: 0x0ea5e9,
+    transparent: true,
+    opacity: 0.055,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const slicePlane = new THREE.Mesh(slicePlaneGeo, slicePlaneMat);
+  slicePlane.position.y = 0.35;
+  group.add(slicePlane);
+
+  // Theoretical CAD true profile centerline along z = 0
+  const segX = 140;
+  const truePts: THREE.Vector3[] = [];
+  const rawField = new Float32Array(segX + 1);
+  for (let i = 0; i <= segX; i++) {
+    const x = -halfW + (blockW * i) / segX;
+    const u = x / halfW;
+    truePts.push(new THREE.Vector3(x, trueProfileLineY(x, halfW), 0));
+    rawField[i] = rawProfileLineError(u);
+  }
+  const unitField = normalizeFieldToUnit(rawField);
+
+  const trueLineGeo = new THREE.BufferGeometry().setFromPoints(truePts);
+  const trueLineMat = new THREE.LineBasicMaterial({
+    color: 0xe2e8f0,
+    transparent: true,
+    opacity: 0.55,
+  });
+  group.add(new THREE.Line(trueLineGeo, trueLineMat));
+
+  // Deformed 3D tubular cross-section profile curve along z = 0 (vertex-colored)
+  const radialSegs = 12;
+  const tubeR = 0.048;
+  const vCount = (segX + 1) * radialSegs;
+  const tubePos = new Float32Array(vCount * 3);
+  const tubeCol = new Float32Array(vCount * 3);
+  const tubeIdx: number[] = [];
+
+  for (let i = 0; i < segX; i++) {
+    for (let j = 0; j < radialSegs; j++) {
+      const nextJ = (j + 1) % radialSegs;
+      const a = i * radialSegs + j;
+      const b = (i + 1) * radialSegs + j;
+      const c = (i + 1) * radialSegs + nextJ;
+      const d = i * radialSegs + nextJ;
+      tubeIdx.push(a, b, d, b, c, d);
+    }
+  }
+
+  const tubeGeo = new THREE.BufferGeometry();
+  const tubePosAttr = new THREE.BufferAttribute(tubePos, 3);
+  const tubeColAttr = new THREE.BufferAttribute(tubeCol, 3);
+  tubeGeo.setAttribute('position', tubePosAttr);
+  tubeGeo.setAttribute('color', tubeColAttr);
+  tubeGeo.setIndex(tubeIdx);
+  const tubeMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    metalness: 0.25,
+    roughness: 0.32,
+  });
+  group.add(new THREE.Mesh(tubeGeo, tubeMat));
+
+  // Tolerance Zone: Translucent cyan offset ribbon band (±t/2 along curve normal) + upper/lower lines
+  const bandPos = new Float32Array((segX + 1) * 2 * 3);
+  const bandIdx: number[] = [];
+  for (let i = 0; i < segX; i++) {
+    const a = i * 2;
+    const b = a + 1;
+    const c = a + 2;
+    const d = a + 3;
+    bandIdx.push(a, b, c, b, d, c);
+  }
+  const bandGeo = new THREE.BufferGeometry();
+  const bandPosAttr = new THREE.BufferAttribute(bandPos, 3);
+  bandGeo.setAttribute('position', bandPosAttr);
+  bandGeo.setIndex(bandIdx);
+  const bandMat = new THREE.MeshBasicMaterial({
+    color: COL_CYAN,
+    transparent: true,
+    opacity: 0.24,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  group.add(new THREE.Mesh(bandGeo, bandMat));
+
+  const upperLineGeo = new THREE.BufferGeometry();
+  const upperLineAttr = new THREE.BufferAttribute(new Float32Array((segX + 1) * 3), 3);
+  upperLineGeo.setAttribute('position', upperLineAttr);
+
+  const lowerLineGeo = new THREE.BufferGeometry();
+  const lowerLineAttr = new THREE.BufferAttribute(new Float32Array((segX + 1) * 3), 3);
+  lowerLineGeo.setAttribute('position', lowerLineAttr);
+
+  const cyanLineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.96 });
+  group.add(new THREE.Line(upperLineGeo, cyanLineMat), new THREE.Line(lowerLineGeo, cyanLineMat));
+
+  // End-cap normal ticks linking upper & lower offset curves
+  const endTickGeo = new THREE.BufferGeometry();
+  const endTickAttr = new THREE.BufferAttribute(new Float32Array(2 * 2 * 3), 3);
+  endTickGeo.setAttribute('position', endTickAttr);
+  group.add(new THREE.LineSegments(endTickGeo, cyanLineMat));
+
+  // Optional Datum A gold base plane
+  const datumGroup = createDatumABaseGroup(blockW, blockD, yBot - 0.01, [
+    [-halfW, trueProfileLineY(-halfW, halfW), 0],
+    [halfW, trueProfileLineY(halfW, halfW), 0],
+  ]);
+  group.add(datumGroup);
+
+  const update = (toleranceMm: number, errorMm: number, useDatumA: boolean) => {
+    const halfE = errorMm / 2;
+    const halfT = toleranceMm / 2;
+    const halfZoneWorld = halfT * VISUAL_SCALE;
+
+    for (let i = 0; i <= segX; i++) {
+      const x = -halfW + (blockW * i) / segX;
+      const y0 = trueProfileLineY(x, halfW);
+      const [nx, ny] = trueProfileLineNormal(x, halfW);
+
+      // Update cyan normal-offset tolerance band & boundary curves
+      const ux = x + nx * halfZoneWorld;
+      const uy = y0 + ny * halfZoneWorld;
+      const lx = x - nx * halfZoneWorld;
+      const ly = y0 - ny * halfZoneWorld;
+
+      upperLineAttr.setXYZ(i, ux, uy, 0);
+      lowerLineAttr.setXYZ(i, lx, ly, 0);
+      bandPosAttr.setXYZ(i * 2, lx, ly, 0);
+      bandPosAttr.setXYZ(i * 2 + 1, ux, uy, 0);
+
+      if (i === 0) {
+        endTickAttr.setXYZ(0, lx, ly, 0);
+        endTickAttr.setXYZ(1, ux, uy, 0);
+      } else if (i === segX) {
+        endTickAttr.setXYZ(2, lx, ly, 0);
+        endTickAttr.setXYZ(3, ux, uy, 0);
+      }
+
+      // Update deformed 3D profile tube along normal
+      const signedMm = halfE * unitField[i];
+      const offsetW = signedMm * VISUAL_SCALE;
+      const cx = x + nx * offsetW;
+      const cy = y0 + ny * offsetW;
+      const out = isPointOutOfZone(signedMm, toleranceMm);
+      const col = out ? COL_RED : COL_EMERALD;
+
+      for (let j = 0; j < radialSegs; j++) {
+        const phi = (j / radialSegs) * Math.PI * 2;
+        const nRad = Math.cos(phi) * tubeR;
+        const zRad = Math.sin(phi) * tubeR;
+        const idx = i * radialSegs + j;
+        tubePosAttr.setXYZ(idx, cx + nx * nRad, cy + ny * nRad, zRad);
+        tubeColAttr.setXYZ(idx, col.r, col.g, col.b);
+      }
+    }
+
+    upperLineAttr.needsUpdate = true;
+    lowerLineAttr.needsUpdate = true;
+    bandPosAttr.needsUpdate = true;
+    endTickAttr.needsUpdate = true;
+    tubePosAttr.needsUpdate = true;
+    tubeColAttr.needsUpdate = true;
+    tubeGeo.computeVertexNormals();
+
+    datumGroup.visible = useDatumA;
+  };
+
+  return { group, update };
+}
+
+/**
+ * 6. PROFILE OF A SURFACE (⌓): Full 3D doubly-curved sculpted billet deforming along
+ *    exact 3D surface normals inside two parallel translucent cyan gridded 3D offset shells (±t/2),
+ *    plus optional glowing gold Datum A base plane.
+ */
+function buildProfileSurfaceScene(): FormSceneController {
+  const group = new THREE.Group();
+  const blockW = 4.0;
+  const blockD = 2.8;
+  const halfW = blockW / 2;
+  const halfD = blockD / 2;
+  const yBot = -0.68;
+
+  const darkTrimMat = new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    metalness: 0.55,
+    roughness: 0.45,
+  });
+
+  // Machined chamfered base plinth
+  const plinthGeo = new THREE.BoxGeometry(blockW + 0.14, 0.14, blockD + 0.14);
+  const plinth = new THREE.Mesh(plinthGeo, darkTrimMat);
+  plinth.position.y = yBot - 0.07;
+  group.add(plinth);
+
+  // High-resolution vertex-colored doubly-curved top surface
+  const segX = 64;
+  const segZ = 44;
+  const topGeo = new THREE.PlaneGeometry(blockW, blockD, segX, segZ);
+  topGeo.rotateX(-Math.PI / 2);
+
+  const posAttr = topGeo.attributes.position as THREE.BufferAttribute;
+  const vCount = posAttr.count;
+  const baseX = new Float32Array(vCount);
+  const baseY = new Float32Array(vCount);
+  const baseZ = new Float32Array(vCount);
+  const normX = new Float32Array(vCount);
+  const normY = new Float32Array(vCount);
+  const normZ = new Float32Array(vCount);
+  const rawField = new Float32Array(vCount);
+
+  for (let i = 0; i < vCount; i++) {
+    const x = posAttr.getX(i);
+    const z = posAttr.getZ(i);
+    const y0 = trueProfileSurfaceY(x, z, halfW, halfD);
+    const [nx, ny, nz] = trueProfileSurfaceNormal(x, z, halfW, halfD);
+    baseX[i] = x;
+    baseY[i] = y0;
+    baseZ[i] = z;
+    normX[i] = nx;
+    normY[i] = ny;
+    normZ[i] = nz;
+    rawField[i] = rawProfileSurfaceError(x / halfW, z / halfD);
+  }
+  const unitField = normalizeFieldToUnit(rawField);
+
+  const colAttr = new THREE.BufferAttribute(new Float32Array(vCount * 3), 3);
+  topGeo.setAttribute('color', colAttr);
+
+  const topMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    metalness: 0.4,
+    roughness: 0.32,
+    side: THREE.DoubleSide,
+  });
+  group.add(new THREE.Mesh(topGeo, topMat));
+
+  // Watertight dynamic side skirts connecting sculpted top perimeter to base plinth
+  const buildSkirt = (count: number) => {
+    const positions = new Float32Array(count * 2 * 3);
+    const indices: number[] = [];
+    for (let i = 0; i < count - 1; i++) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      indices.push(a, b, c, b, d, c);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0x7a8a9e,
+      metalness: 0.62,
+      roughness: 0.36,
+      side: THREE.DoubleSide,
+    });
+    group.add(new THREE.Mesh(geo, mat));
+    return geo;
+  };
+
+  const frontSkirtGeo = buildSkirt(segX + 1);
+  const backSkirtGeo = buildSkirt(segX + 1);
+  const leftSkirtGeo = buildSkirt(segZ + 1);
+  const rightSkirtGeo = buildSkirt(segZ + 1);
+
+  // Two parallel translucent cyan 3D offset shells + isoparametric cyan wire grids
+  const sSegX = 28;
+  const sSegZ = 20;
+  const createOffsetShell = (opacity: number) => {
+    const shellGeo = new THREE.PlaneGeometry(blockW, blockD, sSegX, sSegZ);
+    shellGeo.rotateX(-Math.PI / 2);
+    const shellPos = shellGeo.attributes.position as THREE.BufferAttribute;
+    const sCount = shellPos.count;
+
+    const sBaseX = new Float32Array(sCount);
+    const sBaseY = new Float32Array(sCount);
+    const sBaseZ = new Float32Array(sCount);
+    const sNormX = new Float32Array(sCount);
+    const sNormY = new Float32Array(sCount);
+    const sNormZ = new Float32Array(sCount);
+
+    for (let i = 0; i < sCount; i++) {
+      const x = shellPos.getX(i);
+      const z = shellPos.getZ(i);
+      sBaseX[i] = x;
+      sBaseY[i] = trueProfileSurfaceY(x, z, halfW, halfD);
+      sBaseZ[i] = z;
+      const [nx, ny, nz] = trueProfileSurfaceNormal(x, z, halfW, halfD);
+      sNormX[i] = nx;
+      sNormY[i] = ny;
+      sNormZ[i] = nz;
+    }
+
+    const shellMat = new THREE.MeshBasicMaterial({
+      color: COL_CYAN,
+      transparent: true,
+      opacity,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    group.add(new THREE.Mesh(shellGeo, shellMat));
+
+    // Sparse isoparametric grid lines on the curved cyan shell
+    const sCols = sSegX + 1;
+    const lineIndices: number[] = [];
+    for (let iz = 0; iz <= sSegZ; iz += 4) {
+      for (let ix = 0; ix < sSegX; ix++) {
+        lineIndices.push(iz * sCols + ix, iz * sCols + ix + 1);
+      }
+    }
+    for (let ix = 0; ix <= sSegX; ix += 4) {
+      for (let iz = 0; iz < sSegZ; iz++) {
+        lineIndices.push(iz * sCols + ix, (iz + 1) * sCols + ix);
+      }
+    }
+    const gridGeo = new THREE.BufferGeometry();
+    gridGeo.setAttribute('position', shellPos); // share position attribute with shell mesh!
+    gridGeo.setIndex(lineIndices);
+    const gridMat = new THREE.LineBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.55,
+    });
+    group.add(new THREE.LineSegments(gridGeo, gridMat));
+
+    return {
+      updateOffset: (signedWorldOffset: number) => {
+        for (let i = 0; i < sCount; i++) {
+          shellPos.setXYZ(
+            i,
+            sBaseX[i] + sNormX[i] * signedWorldOffset,
+            sBaseY[i] + sNormY[i] * signedWorldOffset,
+            sBaseZ[i] + sNormZ[i] * signedWorldOffset,
+          );
+        }
+        shellPos.needsUpdate = true;
+      },
+    };
+  };
+
+  const upperShell = createOffsetShell(0.16);
+  const lowerShell = createOffsetShell(0.12);
+
+  // 4 corner normal posts connecting upper & lower curved shells
+  const postGeo = new THREE.BufferGeometry();
+  const postAttr = new THREE.BufferAttribute(new Float32Array(4 * 2 * 3), 3);
+  postGeo.setAttribute('position', postAttr);
+  const postMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
+  group.add(new THREE.LineSegments(postGeo, postMat));
+
+  const corners: Array<[number, number]> = [
+    [-halfW, -halfD],
+    [halfW, -halfD],
+    [halfW, halfD],
+    [-halfW, halfD],
+  ];
+
+  // Optional Datum A gold base plane
+  const datumGroup = createDatumABaseGroup(
+    blockW,
+    blockD,
+    yBot - 0.15,
+    corners.map(([cx, cz]) => [cx, trueProfileSurfaceY(cx, cz, halfW, halfD), cz]),
+  );
+  group.add(datumGroup);
+
+  const tmpColor = new THREE.Color();
+
+  const update = (toleranceMm: number, errorMm: number, useDatumA: boolean) => {
+    const halfE = errorMm / 2;
+    const halfT = toleranceMm / 2;
+
+    for (let i = 0; i < vCount; i++) {
+      const signedMm = halfE * unitField[i];
+      const offsetW = signedMm * VISUAL_SCALE;
+      posAttr.setXYZ(
+        i,
+        baseX[i] + normX[i] * offsetW,
+        baseY[i] + normY[i] * offsetW,
+        baseZ[i] + normZ[i] * offsetW,
+      );
+
+      if (isPointOutOfZone(signedMm, toleranceMm)) {
+        colAttr.setXYZ(i, COL_RED.r, COL_RED.g, COL_RED.b);
+      } else {
+        const proximity = halfT > 0 ? Math.min(1, Math.abs(signedMm) / halfT) : 0;
+        tmpColor.copy(COL_STEEL_BASE).lerp(COL_STEEL_TINT, 0.16 + 0.32 * proximity);
+        colAttr.setXYZ(i, tmpColor.r, tmpColor.g, tmpColor.b);
+      }
+    }
+    posAttr.needsUpdate = true;
+    colAttr.needsUpdate = true;
+    topGeo.computeVertexNormals();
+
+    // Sync watertight side skirts
+    const cols = segX + 1;
+    const syncSkirt = (geo: THREE.BufferGeometry, getIdx: (k: number) => number, n: number) => {
+      const arr = geo.attributes.position as THREE.BufferAttribute;
+      for (let k = 0; k < n; k++) {
+        const vi = getIdx(k);
+        arr.setXYZ(k * 2, posAttr.getX(vi), posAttr.getY(vi), posAttr.getZ(vi));
+        arr.setXYZ(k * 2 + 1, baseX[vi], yBot, baseZ[vi]);
+      }
+      arr.needsUpdate = true;
+      geo.computeVertexNormals();
+    };
+    syncSkirt(frontSkirtGeo, (k) => segZ * cols + k, cols);
+    syncSkirt(backSkirtGeo, (k) => k, cols);
+    syncSkirt(leftSkirtGeo, (k) => k * cols, segZ + 1);
+    syncSkirt(rightSkirtGeo, (k) => k * cols + segX, segZ + 1);
+
+    // Update curved cyan offset shells & corner normal posts
+    const halfZoneWorld = halfT * VISUAL_SCALE;
+    upperShell.updateOffset(halfZoneWorld);
+    lowerShell.updateOffset(-halfZoneWorld);
+
+    corners.forEach(([cx, cz], idx) => {
+      const cy = trueProfileSurfaceY(cx, cz, halfW, halfD);
+      const [nx, ny, nz] = trueProfileSurfaceNormal(cx, cz, halfW, halfD);
+      postAttr.setXYZ(
+        idx * 2,
+        cx - nx * halfZoneWorld,
+        cy - ny * halfZoneWorld,
+        cz - nz * halfZoneWorld,
+      );
+      postAttr.setXYZ(
+        idx * 2 + 1,
+        cx + nx * halfZoneWorld,
+        cy + ny * halfZoneWorld,
+        cz + nz * halfZoneWorld,
+      );
+    });
+    postAttr.needsUpdate = true;
+
+    datumGroup.visible = useDatumA;
+  };
+
+  return { group, update };
+}
+
 export const GdtCanvas3D: React.FC<GdtCanvas3DProps> = ({
   formType,
   toleranceMm,
   errorMm,
+  useDatumA,
   autoRotate,
   resetSignal,
   isDark,
@@ -799,8 +1394,8 @@ export const GdtCanvas3D: React.FC<GdtCanvas3DProps> = ({
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const controllerRef = useRef<FormSceneController | null>(null);
-  const latestParamsRef = useRef({ toleranceMm, errorMm });
-  latestParamsRef.current = { toleranceMm, errorMm };
+  const latestParamsRef = useRef({ toleranceMm, errorMm, useDatumA });
+  latestParamsRef.current = { toleranceMm, errorMm, useDatumA };
 
   // 1. Initialize Three.js renderer, scene, lights, OrbitControls, and ResizeObserver
   useEffect(() => {
@@ -950,14 +1545,24 @@ export const GdtCanvas3D: React.FC<GdtCanvas3DProps> = ({
       case 'cylindricity':
         nextController = buildCylindricityScene();
         break;
+      case 'profileLine':
+        nextController = buildProfileLineScene();
+        break;
+      case 'profileSurface':
+        nextController = buildProfileSurfaceScene();
+        break;
     }
 
-    nextController.update(latestParamsRef.current.toleranceMm, latestParamsRef.current.errorMm);
+    nextController.update(
+      latestParamsRef.current.toleranceMm,
+      latestParamsRef.current.errorMm,
+      latestParamsRef.current.useDatumA,
+    );
     scene.add(nextController.group);
     controllerRef.current = nextController;
 
     // Position camera nicely for the selected geometry
-    const meta = GDT_FORM_SYMBOLS.find((m) => m.id === formType);
+    const meta = ALL_GDT_SYMBOLS.find((m) => m.id === formType);
     if (meta && cameraRef.current && controlsRef.current) {
       cameraRef.current.position.set(...meta.defaultCameraPos);
       controlsRef.current.target.set(0, 0, 0);
@@ -965,17 +1570,17 @@ export const GdtCanvas3D: React.FC<GdtCanvas3DProps> = ({
     }
   }, [formType]);
 
-  // 5. Real-time in-place surface deformation & red violation highlighting on slider changes
+  // 5. Real-time in-place surface deformation, Datum A visibility & red violation highlighting
   useEffect(() => {
     if (controllerRef.current) {
-      controllerRef.current.update(toleranceMm, errorMm);
+      controllerRef.current.update(toleranceMm, errorMm, useDatumA);
     }
-  }, [toleranceMm, errorMm]);
+  }, [toleranceMm, errorMm, useDatumA]);
 
   // 6. Camera Reset View signal
   useEffect(() => {
     if (resetSignal === 0) return;
-    const meta = GDT_FORM_SYMBOLS.find((m) => m.id === formType);
+    const meta = ALL_GDT_SYMBOLS.find((m) => m.id === formType);
     if (meta && cameraRef.current && controlsRef.current) {
       cameraRef.current.position.set(...meta.defaultCameraPos);
       controlsRef.current.target.set(0, 0, 0);

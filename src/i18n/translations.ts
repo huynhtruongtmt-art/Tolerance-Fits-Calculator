@@ -235,7 +235,15 @@ export interface Translations {
     subtitle: string;
     standardRef: string;
     categoryForm: string;
+    categoryProfile: string;
     noDatumBadge: string;
+    datumActiveBadge: string;
+    referenceLabel: string;
+    refFree: string;
+    refDatumA: string;
+    datumExplanationFree: string;
+    datumExplanationA: string;
+    legendDatumA: string;
     fcfLabel: string;
     toleranceSlider: string;
     errorSlider: string;
@@ -728,10 +736,20 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     gdt3d: {
       title: 'Interactive 3D GD&T Visualizer',
-      subtitle: 'Phase 1: Form Tolerances — drag to orbit, zoom, and test real-time surface deformation against cyan tolerance zones',
+      subtitle: 'Form & Profile Tolerances — drag to orbit, zoom, and test real-time surface deformation against cyan tolerance zones',
       standardRef: 'ISO 1101 · ASME Y14.5',
-      categoryForm: 'Form Tolerances',
+      categoryForm: 'Form',
+      categoryProfile: 'Profile',
       noDatumBadge: 'No Datum Required',
+      datumActiveBadge: 'Datum A Active',
+      referenceLabel: 'Datum Reference',
+      refFree: 'Free (Form Only)',
+      refDatumA: 'Datum A (Fixed to Base)',
+      datumExplanationFree:
+        'Without a datum, the cyan tolerance zone floats freely to control only the shape (form) of the contour.',
+      datumExplanationA:
+        'Adding Datum A locks the tolerance zone’s height and orientation relative to the highlighted gold base plane.',
+      legendDatumA: 'Datum A (Base Plane)',
       fcfLabel: 'Feature Control Frame',
       toleranceSlider: 'Tolerance Zone (t)',
       errorSlider: 'Actual Surface Error (e)',
@@ -788,6 +806,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
             'The entire cylindrical outer surface must simultaneously lie between two coaxial cylinders separated radially by {t} mm (controls roundness, straightness, and taper together).',
           inspectionTip:
             'Inspect on a spindle roundness/cylindricity machine or CMM by taking multiple circular traces along the full axial length of the shaft without re-clamping.',
+        },
+        profileLine: {
+          name: 'Profile of a Line',
+          shortName: 'Profile of a Line',
+          zoneSummary: 'Two parallel offset curves (±t/2) along a 2D cross-section',
+          ruleTemplate:
+            'Every 2D cross-sectional line element along the curved contour must lie between two parallel curves offset ±{halfT} mm (total width {t} mm) from the true theoretical profile.',
+          inspectionTip:
+            'Measure using an optical comparator (profile projector), contour tracing stylus, or CMM 2D section scan aligned to the theoretical CAD curve (and Datum A when specified).',
+        },
+        profileSurface: {
+          name: 'Profile of a Surface',
+          shortName: 'Profile of a Surface',
+          zoneSummary: 'Two parallel 3D offset shells (±t/2) wrapping the entire contour',
+          ruleTemplate:
+            'Every point across the entire 3D sculpted surface must simultaneously lie between two parallel offset boundary shells separated by {t} mm (±{halfT} mm) around the true CAD surface.',
+          inspectionTip:
+            'Inspect with a Coordinate Measuring Machine (CMM) or structured-light 3D optical scanner by comparing the full point cloud against the nominal CAD model (locked to Datum A when referenced).',
         },
       },
     },
@@ -1250,10 +1286,20 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     gdt3d: {
       title: 'Mô phỏng 3D Dung sai Hình học (GD&T)',
-      subtitle: 'Giai đoạn 1: Dung sai Hình dạng — xoay, thu phóng 3D và kiểm tra biến dạng bề mặt trực quan theo miền dung sai',
+      subtitle: 'Dung sai Hình dạng & Biên dạng — xoay, thu phóng 3D và kiểm tra biến dạng bề mặt trực quan theo miền dung sai',
       standardRef: 'ISO 1101 · TCVN 5906',
-      categoryForm: 'Dung sai Hình dạng',
+      categoryForm: 'Hình dạng',
+      categoryProfile: 'Biên dạng',
       noDatumBadge: 'Không cần mặt chuẩn',
+      datumActiveBadge: 'Đang khóa Chuẩn A',
+      referenceLabel: 'Tham chiếu Mặt chuẩn',
+      refFree: 'Tự do (Chỉ hình dạng)',
+      refDatumA: 'Chuẩn A (Cố định theo đáy)',
+      datumExplanationFree:
+        'Khi không ghi mặt chuẩn, miền dung sai xanh lam nổi tự do để chỉ kiểm soát hình dạng đường/mặt cong.',
+      datumExplanationA:
+        'Bổ sung Chuẩn A sẽ khóa chặt vị trí và hướng của miền dung sai so với mặt phẳng đáy màu vàng kim.',
+      legendDatumA: 'Mặt chuẩn A (Đáy)',
       fcfLabel: 'Khung Dung sai (FCF)',
       toleranceSlider: 'Miền dung sai (t)',
       errorSlider: 'Sai lệch thực tế (e)',
@@ -1310,6 +1356,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
             'Toàn bộ bề mặt trụ ngoài phải đồng thời nằm giữa hai mặt trụ đồng trục cách nhau theo bán kính {t} mm (kiểm soát đồng thời độ tròn, độ thẳng và độ côn).',
           inspectionTip:
             'Đo bằng máy đo độ trụ trục quay hoặc CMM qua nhiều mặt cắt vòng dọc suốt chiều dài chi tiết trong một lần gá kẹp duy nhất.',
+        },
+        profileLine: {
+          name: 'Biên dạng đường',
+          shortName: 'Biên dạng đường',
+          zoneSummary: 'Hai đường cong song song (±t/2) trên từng mặt cắt 2D',
+          ruleTemplate:
+            'Mọi đường biên dạng trên từng mặt cắt ngang 2D phải nằm giữa hai đường cong cách đều ±{halfT} mm (tổng bề rộng {t} mm) so với biên dạng lý thuyết.',
+          inspectionTip:
+            'Đo kiểm bằng máy chiếu biên dạng quang học (Optical comparator), máy đo biên dạng kim rà (Contour tracer) hoặc quét lát cắt 2D trên máy đo tọa độ CMM.',
+        },
+        profileSurface: {
+          name: 'Biên dạng mặt',
+          shortName: 'Biên dạng mặt',
+          zoneSummary: 'Hai mặt cong 3D song song (±t/2) bao bọc toàn bộ bề mặt',
+          ruleTemplate:
+            'Mọi điểm trên toàn bộ bề mặt cong 3D phải đồng thời nằm giữa hai mặt bao cách đều {t} mm (±{halfT} mm) so với bề mặt CAD lý thuyết.',
+          inspectionTip:
+            'Đo kiểm bằng máy đo tọa độ CMM hoặc máy quét quang học 3D, so khớp đám mây điểm thực tế trực tiếp với mô hình CAD gốc (cố định theo mặt chuẩn A nếu có).',
         },
       },
     },

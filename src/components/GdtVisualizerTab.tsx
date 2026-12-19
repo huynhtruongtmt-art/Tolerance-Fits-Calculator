@@ -11,8 +11,11 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
+  ALL_GDT_SYMBOLS,
   GDT_FORM_SYMBOLS,
+  GDT_PROFILE_SYMBOLS,
   isGdtFormPass,
+  type GdtCategory,
   type GdtFormType,
 } from '../utils/gdtFormMath';
 import type { Translations } from '../i18n/translations';
@@ -27,19 +30,37 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
   isDark,
   t,
 }) => {
+  const [category, setCategory] = useState<GdtCategory>('form');
   const [formType, setFormType] = useState<GdtFormType>('flatness');
+  const [useDatumA, setUseDatumA] = useState<boolean>(false);
   const [toleranceMm, setToleranceMm] = useState<number>(0.25);
   const [errorMm, setErrorMm] = useState<number>(0.18);
   const [autoRotate, setAutoRotate] = useState<boolean>(true);
   const [resetSignal, setResetSignal] = useState<number>(0);
 
   const isPass = isGdtFormPass(errorMm, toleranceMm);
-  const activeMeta = GDT_FORM_SYMBOLS.find((m) => m.id === formType)!;
+  const activeMeta = ALL_GDT_SYMBOLS.find((m) => m.id === formType)!;
   const activeCopy = t.gdt3d.tolerances[formType];
+  const visibleSymbols = category === 'form' ? GDT_FORM_SYMBOLS : GDT_PROFILE_SYMBOLS;
+  const effectiveDatumA = activeMeta.supportsDatum && useDatumA;
+
   const formattedT = toleranceMm.toFixed(2);
+  const formattedHalfT = (toleranceMm / 2).toFixed(3).replace(/0$/, '');
   const formattedE = errorMm.toFixed(2);
-  const ruleText = activeCopy.ruleTemplate.replace('{t}', formattedT);
+  const ruleText = activeCopy.ruleTemplate
+    .replace('{t}', formattedT)
+    .replace('{halfT}', formattedHalfT);
   const overshootMm = Math.max(0, errorMm - toleranceMm);
+
+  const handleCategoryChange = (nextCategory: GdtCategory) => {
+    if (nextCategory === category) return;
+    setCategory(nextCategory);
+    if (nextCategory === 'form') {
+      setFormType('flatness');
+    } else {
+      setFormType('profileLine');
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -52,9 +73,6 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
               <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 {t.gdt3d.title}
               </h2>
-              <span className="font-mono-tech text-[10.5px] font-bold px-2 py-0.5 rounded bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/30">
-                {t.gdt3d.categoryForm}
-              </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {t.gdt3d.subtitle}
@@ -65,9 +83,122 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
           </span>
         </div>
 
-        {/* 4 Form Tolerance Selector Buttons */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-          {GDT_FORM_SYMBOLS.map((item) => {
+        {/* Extensible GD&T Category Switcher (Form | Profile) + Optional Datum A Toggle */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-[#0b1018] p-1 gap-1"
+            role="tablist"
+            aria-label="GD&T Category"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={category === 'form'}
+              onClick={() => handleCategoryChange('form')}
+              className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                category === 'form'
+                  ? 'bg-sky-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              <span>{t.gdt3d.categoryForm}</span>
+              <span
+                className={`font-mono-tech text-[10px] px-1.5 py-0.2 rounded ${
+                  category === 'form'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                4
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={category === 'profile'}
+              onClick={() => handleCategoryChange('profile')}
+              className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                category === 'profile'
+                  ? 'bg-sky-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              <span>{t.gdt3d.categoryProfile}</span>
+              <span
+                className={`font-mono-tech text-[10px] px-1.5 py-0.2 rounded ${
+                  category === 'profile'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                2
+              </span>
+            </button>
+          </div>
+
+          {/* Optional Datum Reference Toggle (shown for Profile tolerances) */}
+          {activeMeta.supportsDatum && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {t.gdt3d.referenceLabel}:
+              </span>
+              <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-[#0b1018] p-0.5">
+                <button
+                  type="button"
+                  aria-pressed={!useDatumA}
+                  onClick={() => setUseDatumA(false)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                    !useDatumA
+                      ? 'bg-sky-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {t.gdt3d.refFree}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={useDatumA}
+                  onClick={() => setUseDatumA(true)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                    useDatumA
+                      ? 'bg-amber-500 text-slate-950 font-bold shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {t.gdt3d.refDatumA}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* 1-Line Datum Reference Explanation for Profile Tolerances */}
+        {activeMeta.supportsDatum && (
+          <div
+            className={`rounded-lg border px-3 py-2 text-xs flex items-center gap-2 ${
+              effectiveDatumA
+                ? 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200'
+                : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0d131c] text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            <Info
+              className={`w-3.5 h-3.5 shrink-0 ${
+                effectiveDatumA ? 'text-amber-500' : 'text-sky-500'
+              }`}
+            />
+            <span>
+              {effectiveDatumA ? t.gdt3d.datumExplanationA : t.gdt3d.datumExplanationFree}
+            </span>
+          </div>
+        )}
+
+        {/* Active Category Tolerance Symbol Selector Buttons */}
+        <div
+          className={`grid gap-2.5 ${
+            category === 'form' ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2'
+          }`}
+        >
+          {visibleSymbols.map((item) => {
             const copy = t.gdt3d.tolerances[item.id];
             const isSelected = formType === item.id;
             return (
@@ -114,6 +245,7 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
               formType={formType}
               toleranceMm={toleranceMm}
               errorMm={errorMm}
+              useDatumA={effectiveDatumA}
               autoRotate={autoRotate}
               resetSignal={resetSignal}
               isDark={isDark}
@@ -132,9 +264,20 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
                 <span className="px-3 py-1 text-sm font-bold flex items-center justify-center tracking-wide">
                   {formattedT}
                 </span>
+                {effectiveDatumA && (
+                  <span className="px-2.5 py-1 text-sm font-bold text-amber-300 border-l-2 border-slate-200/80 bg-amber-500/20 flex items-center justify-center">
+                    A
+                  </span>
+                )}
               </div>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-950/75 text-slate-300 border border-slate-700/80 backdrop-blur-xs">
-                {t.gdt3d.noDatumBadge}
+              <span
+                className={`text-[10px] font-semibold px-2 py-0.5 rounded border backdrop-blur-xs ${
+                  effectiveDatumA
+                    ? 'bg-amber-950/85 text-amber-300 border-amber-400/60'
+                    : 'bg-slate-950/75 text-slate-300 border-slate-700/80'
+                }`}
+              >
+                {effectiveDatumA ? t.gdt3d.datumActiveBadge : t.gdt3d.noDatumBadge}
               </span>
             </div>
 
@@ -174,6 +317,12 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
                 <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
                 {t.gdt3d.legendFail}
               </span>
+              {effectiveDatumA && (
+                <span className="inline-flex items-center gap-1.5 text-amber-300">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-amber-400/50 border border-amber-300" />
+                  {t.gdt3d.legendDatumA}
+                </span>
+              )}
             </div>
 
             {/* Bottom-Right HUD: Interactive Viewport Controls */}
@@ -354,8 +503,14 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
               <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                 {activeCopy.name}
               </span>
-              <span className="font-mono-tech text-[10.5px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                {t.gdt3d.noDatumBadge}
+              <span
+                className={`font-mono-tech text-[10.5px] font-semibold px-2 py-0.5 rounded border ${
+                  effectiveDatumA
+                    ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                }`}
+              >
+                {effectiveDatumA ? t.gdt3d.datumActiveBadge : t.gdt3d.noDatumBadge}
               </span>
             </div>
 
@@ -376,6 +531,11 @@ export const GdtVisualizerTab: React.FC<GdtVisualizerTabProps> = ({
                 <span className="px-2.5 py-1 text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center">
                   {formattedT}
                 </span>
+                {effectiveDatumA && (
+                  <span className="px-2.5 py-1 text-sm font-bold text-amber-600 dark:text-amber-300 border-l-2 border-slate-800 dark:border-slate-200 bg-amber-500/15 flex items-center">
+                    A
+                  </span>
+                )}
               </div>
             </div>
 
