@@ -1,6 +1,7 @@
 import type { AssemblyTier, FitType, MachiningTier, WorkshopNoteKey } from '../utils/iso286Engine';
 import type { Iso2768Class } from '../utils/iso2768Engine';
 import type { GaugeBlockErrorCode, GaugeBlockSeriesKey } from '../utils/gaugeBlockEngine';
+import type { GdtFormType } from '../utils/gdtFormMath';
 
 export type Language = 'en' | 'vi';
 
@@ -18,6 +19,7 @@ export interface Translations {
     iso286: string;
     iso2768: string;
     gaugeBlocks: string;
+    gdt3d: string;
   };
   theme: {
     dark: string;
@@ -228,6 +230,43 @@ export interface Translations {
     switchSetSuggestion: string;
     metrologyTip: string;
   };
+  gdt3d: {
+    title: string;
+    subtitle: string;
+    standardRef: string;
+    categoryForm: string;
+    noDatumBadge: string;
+    fcfLabel: string;
+    toleranceSlider: string;
+    errorSlider: string;
+    presetPass: string;
+    presetLimit: string;
+    presetFail: string;
+    statusPass: string;
+    statusFail: string;
+    marginLabel: string;
+    overLabel: string;
+    autoRotate: string;
+    resetView: string;
+    dragHint: string;
+    exaggerationNote: string;
+    legendZone: string;
+    legendPass: string;
+    legendFail: string;
+    ruleTitle: string;
+    inspectionTitle: string;
+    webglFallback: string;
+    tolerances: Record<
+      GdtFormType,
+      {
+        name: string;
+        shortName: string;
+        zoneSummary: string;
+        ruleTemplate: string; // uses {t} placeholder
+        inspectionTip: string;
+      }
+    >;
+  };
   footer: {
     reference: string;
     precisionNote: string;
@@ -243,6 +282,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       iso286: 'ISO 286 Fits & Limits',
       iso2768: 'ISO 2768-1 General Tolerances',
       gaugeBlocks: 'Gauge Block Stack',
+      gdt3d: 'GD&T 3D',
     },
     theme: {
       dark: 'Dark',
@@ -686,6 +726,71 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       metrologyTip:
         'Metrology best practice: use 5 or fewer wrung blocks whenever possible to minimize cumulative wringing film error and thermal drift.',
     },
+    gdt3d: {
+      title: 'Interactive 3D GD&T Visualizer',
+      subtitle: 'Phase 1: Form Tolerances — drag to orbit, zoom, and test real-time surface deformation against cyan tolerance zones',
+      standardRef: 'ISO 1101 · ASME Y14.5',
+      categoryForm: 'Form Tolerances',
+      noDatumBadge: 'No Datum Required',
+      fcfLabel: 'Feature Control Frame',
+      toleranceSlider: 'Tolerance Zone (t)',
+      errorSlider: 'Actual Surface Error (e)',
+      presetPass: 'PASS',
+      presetLimit: 'At Limit',
+      presetFail: 'FAIL',
+      statusPass: 'PASS',
+      statusFail: 'FAIL',
+      marginLabel: 'Margin',
+      overLabel: 'over t',
+      autoRotate: 'Auto-Rotate',
+      resetView: 'Reset View',
+      dragHint: 'Drag to orbit · Scroll/pinch to zoom',
+      exaggerationNote: 'Exaggerated 3D scale for visual clarity',
+      legendZone: 'Tolerance Zone (t)',
+      legendPass: 'Compliant Surface',
+      legendFail: 'Out of Tolerance (|δ| > t/2)',
+      ruleTitle: 'Engineering Rule',
+      inspectionTitle: 'Workshop Inspection Tip',
+      webglFallback: 'WebGL is unavailable in this browser context. Please enable hardware acceleration to view the interactive 3D GD&T scene.',
+      tolerances: {
+        flatness: {
+          name: 'Flatness',
+          shortName: 'Flatness',
+          zoneSummary: 'Two parallel planes separated by t',
+          ruleTemplate:
+            'All points on the referenced top surface must lie between two parallel planes separated by {t} mm, regardless of orientation.',
+          inspectionTip:
+            'Level the workpiece on a granite surface plate using three adjustable jacks and sweep a dial test indicator across the entire surface (or scan via CMM / optical flat).',
+        },
+        straightness: {
+          name: 'Straightness (Surface Line)',
+          shortName: 'Straightness',
+          zoneSummary: 'Two parallel lines of width t along the axial element',
+          ruleTemplate:
+            'Every longitudinal line element on the cylindrical surface must lie between two parallel straight lines separated by {t} mm.',
+          inspectionTip:
+            'Support the shaft on V-blocks on a granite plate and traverse a dial indicator along the top generator, or verify with a precision knife-edge straightedge and feeler gauges.',
+        },
+        circularity: {
+          name: 'Circularity (Roundness)',
+          shortName: 'Circularity',
+          zoneSummary: 'Two concentric circles radially separated by t',
+          ruleTemplate:
+            'Every circular cross-section perpendicular to the axis must lie between two concentric circles separated radially by {t} mm.',
+          inspectionTip:
+            'Use a precision rotary roundness tester (Talyrond) or CMM. Note: a standard 2-point micrometer cannot detect constant-diameter 3-lobed errors — use a 60° V-block + dial indicator instead.',
+        },
+        cylindricity: {
+          name: 'Cylindricity',
+          shortName: 'Cylindricity',
+          zoneSummary: 'Two coaxial cylinders radially separated by t',
+          ruleTemplate:
+            'The entire cylindrical outer surface must simultaneously lie between two coaxial cylinders separated radially by {t} mm (controls roundness, straightness, and taper together).',
+          inspectionTip:
+            'Inspect on a spindle roundness/cylindricity machine or CMM by taking multiple circular traces along the full axial length of the shaft without re-clamping.',
+        },
+      },
+    },
     footer: {
       reference: 'Compliant with ISO 286-1:2010, ISO 286-2:2010, TCVN 2244-99 & ISO 2768-1:1989.',
       precisionNote: 'All deviations computed in µm and formatted with exact ISO rounding.',
@@ -699,6 +804,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       iso286: 'Dung sai & Lắp ghép ISO 286',
       iso2768: 'Dung sai chung ISO 2768-1',
       gaugeBlocks: 'Tổ hợp Căn mẫu',
+      gdt3d: 'Dung sai Hình học 3D',
     },
     theme: {
       dark: 'Tối',
@@ -1141,6 +1247,71 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       switchSetSuggestion: 'Chuyển sang',
       metrologyTip:
         'Nguyên tắc đo lường chuẩn: ưu tiên ghép tối đa 5 căn mẫu để giảm thiểu sai số màng dầu ghép dính và sai số giãn nở nhiệt.',
+    },
+    gdt3d: {
+      title: 'Mô phỏng 3D Dung sai Hình học (GD&T)',
+      subtitle: 'Giai đoạn 1: Dung sai Hình dạng — xoay, thu phóng 3D và kiểm tra biến dạng bề mặt trực quan theo miền dung sai',
+      standardRef: 'ISO 1101 · TCVN 5906',
+      categoryForm: 'Dung sai Hình dạng',
+      noDatumBadge: 'Không cần mặt chuẩn',
+      fcfLabel: 'Khung Dung sai (FCF)',
+      toleranceSlider: 'Miền dung sai (t)',
+      errorSlider: 'Sai lệch thực tế (e)',
+      presetPass: 'ĐẠT',
+      presetLimit: 'Sát giới hạn',
+      presetFail: 'KHÔNG ĐẠT',
+      statusPass: 'ĐẠT',
+      statusFail: 'KHÔNG ĐẠT',
+      marginLabel: 'Dư an toàn',
+      overLabel: 'vượt t',
+      autoRotate: 'Tự xoay',
+      resetView: 'Đặt lại góc nhìn',
+      dragHint: 'Kéo để xoay · Cuộn/chụm để thu phóng',
+      exaggerationNote: 'Phóng đại tỷ lệ 3D để dễ quan sát',
+      legendZone: 'Miền dung sai (t)',
+      legendPass: 'Vùng đạt chuẩn',
+      legendFail: 'Vượt miền dung sai (|δ| > t/2)',
+      ruleTitle: 'Quy tắc Kỹ thuật',
+      inspectionTitle: 'Phương pháp Đo kiểm tại xưởng',
+      webglFallback: 'Trình duyệt hiện không hỗ trợ WebGL. Vui lòng bật tăng tốc phần cứng để xem mô phỏng 3D GD&T.',
+      tolerances: {
+        flatness: {
+          name: 'Độ phẳng',
+          shortName: 'Độ phẳng',
+          zoneSummary: 'Hai mặt phẳng song song cách nhau khoảng t',
+          ruleTemplate:
+            'Mọi điểm trên bề mặt đỉnh phải nằm hoàn toàn giữa hai mặt phẳng song song cách nhau {t} mm, không phụ thuộc mặt chuẩn.',
+          inspectionTip:
+            'Cân bằng chi tiết trên bàn máp đá granite bằng 3 kích chỉnh rồi rà đồng hồ so toàn bộ bề mặt (hoặc đo quét trên máy đo tọa độ CMM).',
+        },
+        straightness: {
+          name: 'Độ thẳng yếu tố bề mặt',
+          shortName: 'Độ thẳng',
+          zoneSummary: 'Hai đường thẳng song song cách nhau t dọc theo đường sinh',
+          ruleTemplate:
+            'Mỗi đường sinh dọc trục trên bề mặt trụ phải nằm giữa hai đường thẳng song song cách nhau {t} mm.',
+          inspectionTip:
+            'Đặt trục lên khối V trên bàn máp và kéo đồng hồ so chạy dọc theo đường sinh đỉnh, hoặc kiểm tra bằng thước kiểm cạnh dao kết hợp căn lá.',
+        },
+        circularity: {
+          name: 'Độ tròn',
+          shortName: 'Độ tròn',
+          zoneSummary: 'Hai đường tròn đồng tâm cách nhau theo bán kính một khoảng t',
+          ruleTemplate:
+            'Biên dạng tại mọi mặt cắt ngang vuông góc với đường tâm phải nằm giữa hai đường tròn đồng tâm có hiệu bán kính bằng {t} mm.',
+          inspectionTip:
+            'Đo trên máy đo độ tròn chuyên dụng hoặc CMM. Lưu ý: panme 2 điểm không phát hiện được sai số đa giác 3 cạnh — hãy dùng khối V 60° + đồng hồ so.',
+        },
+        cylindricity: {
+          name: 'Độ trụ',
+          shortName: 'Độ trụ',
+          zoneSummary: 'Hai mặt trụ đồng trục cách nhau theo bán kính một khoảng t',
+          ruleTemplate:
+            'Toàn bộ bề mặt trụ ngoài phải đồng thời nằm giữa hai mặt trụ đồng trục cách nhau theo bán kính {t} mm (kiểm soát đồng thời độ tròn, độ thẳng và độ côn).',
+          inspectionTip:
+            'Đo bằng máy đo độ trụ trục quay hoặc CMM qua nhiều mặt cắt vòng dọc suốt chiều dài chi tiết trong một lần gá kẹp duy nhất.',
+        },
+      },
     },
     footer: {
       reference: 'Tuân thủ chuẩn ISO 286-1:2010, ISO 286-2:2010, TCVN 2244-99 & ISO 2768-1:1989.',

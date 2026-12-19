@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   Check,
   Copy,
@@ -17,6 +17,7 @@ import {
   Flame,
   Cog,
   Layers,
+  Box,
 } from 'lucide-react';
 import {
   calculateFit,
@@ -45,7 +46,9 @@ import { FitWizardModal, type WizardFitSelection } from './components/FitWizardM
 import { Iso2768Tab } from './components/Iso2768Tab';
 import { GaugeBlockTab } from './components/GaugeBlockTab';
 
-type ActiveTab = 'iso286' | 'iso2768' | 'gaugeBlocks';
+const GdtVisualizerTab = lazy(() => import('./components/GdtVisualizerTab'));
+
+type ActiveTab = 'iso286' | 'iso2768' | 'gaugeBlocks' | 'gdt3d';
 
 function formatDev(valUm: number, unit: DisplayUnit): string {
   return unit === 'mm' ? `${formatDeviationMm(valUm)} mm` : `${formatDeviationUm(valUm)} µm`;
@@ -340,6 +343,18 @@ export function App() {
             <Layers className="w-3.5 h-3.5 shrink-0" />
             {t.tabs.gaugeBlocks}
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('gdt3d')}
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+              activeTab === 'gdt3d'
+                ? 'border-sky-500 text-sky-600 dark:text-sky-400'
+                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            <Box className="w-3.5 h-3.5 shrink-0" />
+            {t.tabs.gdt3d}
+          </button>
         </div>
       </header>
 
@@ -349,6 +364,16 @@ export function App() {
           <Iso2768Tab t={t} />
         ) : activeTab === 'gaugeBlocks' ? (
           <GaugeBlockTab activeFit={result} isDark={isDark} t={t} />
+        ) : activeTab === 'gdt3d' ? (
+          <Suspense
+            fallback={
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111722] p-12 text-center text-xs font-mono-tech text-slate-500 dark:text-slate-400">
+                Loading 3D WebGL Engine...
+              </div>
+            }
+          >
+            <GdtVisualizerTab isDark={isDark} t={t} />
+          </Suspense>
         ) : (
           <div className="space-y-5">
             {/* Quick Input Bar */}
