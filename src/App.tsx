@@ -18,6 +18,7 @@ import {
   Cog,
   Layers,
   Box,
+  HelpCircle,
 } from 'lucide-react';
 import {
   calculateFit,
@@ -45,6 +46,11 @@ import { MeasurementCheckerCard } from './components/MeasurementCheckerCard';
 import { FitWizardModal, type WizardFitSelection } from './components/FitWizardModal';
 import { Iso2768Tab } from './components/Iso2768Tab';
 import { GaugeBlockTab } from './components/GaugeBlockTab';
+import {
+  UserGuideModal,
+  USER_GUIDE_STORAGE_KEY,
+  type GuideTargetTab,
+} from './components/UserGuideModal';
 
 const GdtVisualizerTab = lazy(() => import('./components/GdtVisualizerTab'));
 
@@ -87,6 +93,14 @@ export function App() {
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isWizardOpen, setIsWizardOpen] = useState<boolean>(false);
+  const [isGuideOpen, setIsGuideOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(USER_GUIDE_STORAGE_KEY) !== 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [guideInitialDontShow, setGuideInitialDontShow] = useState<boolean>(true);
   const [measuredHoleInput, setMeasuredHoleInput] = useState<string>('');
   const [measuredShaftInput, setMeasuredShaftInput] = useState<string>('');
 
@@ -187,6 +201,28 @@ export function App() {
     setHoleGrade(selection.holeGrade);
     setShaftLetter(selection.shaftLetter);
     setShaftGrade(selection.shaftGrade);
+  };
+
+  const handleOpenGuide = () => {
+    try {
+      setGuideInitialDontShow(localStorage.getItem(USER_GUIDE_STORAGE_KEY) === 'true');
+    } catch {
+      setGuideInitialDontShow(false);
+    }
+    setIsGuideOpen(true);
+  };
+
+  const handleCloseGuide = (dontShowAgain: boolean) => {
+    try {
+      if (dontShowAgain) {
+        localStorage.setItem(USER_GUIDE_STORAGE_KEY, 'true');
+      } else {
+        localStorage.removeItem(USER_GUIDE_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+    setIsGuideOpen(false);
   };
 
   const handleCopy = async (id: string, text: string) => {
@@ -301,6 +337,19 @@ export function App() {
             >
               {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-slate-600" />}
               <span className="hidden sm:inline">{isDark ? t.theme.light : t.theme.dark}</span>
+            </button>
+
+            {/* Interactive User Guide Trigger */}
+            <button
+              type="button"
+              data-testid="open-guide-btn"
+              onClick={handleOpenGuide}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/90 bg-slate-100 dark:bg-[#111722] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-sky-500/60 hover:text-sky-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
+              aria-label={t.theme.guideBtn}
+              title={t.theme.guideBtn}
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+              <span className="hidden sm:inline">{t.theme.guideBtn}</span>
             </button>
           </div>
         </div>
@@ -1077,6 +1126,15 @@ export function App() {
         onApply={handleApplyWizardFit}
         nominalMm={safeNominal}
         unit={unit}
+        t={t}
+      />
+
+      {/* Comprehensive 5-Section Bilingual User Guide Modal */}
+      <UserGuideModal
+        isOpen={isGuideOpen}
+        onClose={handleCloseGuide}
+        onNavigateTab={(tab: GuideTargetTab) => setActiveTab(tab)}
+        initialDontShow={guideInitialDontShow}
         t={t}
       />
     </div>

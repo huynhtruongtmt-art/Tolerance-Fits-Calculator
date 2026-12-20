@@ -24,6 +24,7 @@ export interface Translations {
   theme: {
     dark: string;
     light: string;
+    guideBtn: string;
   };
   controls: {
     nominalDiameter: string;
@@ -293,6 +294,61 @@ export interface Translations {
     reference: string;
     precisionNote: string;
   };
+  guide: {
+    title: string;
+    subtitle: string;
+    dontShowAgain: string;
+    startUsingBtn: string;
+    prevBtn: string;
+    nextBtn: string;
+    openTabBtn: string;
+    closeAria: string;
+    sectionTabs: [string, string, string, string, string];
+    s1: {
+      heading: string;
+      intro: string;
+      anatomyTitle: string;
+      nominalTitle: string;
+      nominalDesc: string;
+      holeTitle: string;
+      holeDesc: string;
+      shaftTitle: string;
+      shaftDesc: string;
+      glossaryTitle: string;
+      glossary: Array<{ code: string; title: string; desc: string }>;
+    };
+    s2: {
+      heading: string;
+      intro: string;
+      cards: Array<{ key: 'wizard' | 'prob' | 'checker' | 'machining'; title: string; desc: string }>;
+    };
+    s3: {
+      heading: string;
+      intro: string;
+      mostCommonTag: string;
+      classes: Array<{ code: 'f' | 'm' | 'c' | 'v'; name: string; desc: string }>;
+      tip: string;
+    };
+    s4: {
+      heading: string;
+      intro: string;
+      m1Title: string;
+      m1Desc: string;
+      m2Title: string;
+      m2Desc: string;
+      quickFillTitle: string;
+      quickFillDesc: string;
+      metrologyTip: string;
+    };
+    s5: {
+      heading: string;
+      intro: string;
+      groups: Array<{ name: string; symbols: string; datum: string; desc: string }>;
+      controlsTitle: string;
+      controlsList: string[];
+      exaggerationNote: string;
+    };
+  };
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -309,6 +365,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     theme: {
       dark: 'Dark',
       light: 'Light',
+      guideBtn: 'Guide',
     },
     controls: {
       nominalDiameter: 'Nominal Size (D)',
@@ -934,6 +991,117 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       reference: 'Compliant with ISO 286-1:2010, ISO 286-2:2010, TCVN 2244-99 & ISO 2768-1:1989.',
       precisionNote: 'All deviations computed in µm and formatted with exact ISO rounding.',
     },
+    guide: {
+      title: 'Quick User Guide',
+      subtitle: 'Complete walkthrough of all 4 mechanical engineering & metrology modules',
+      dontShowAgain: "Don't show automatically on startup",
+      startUsingBtn: 'Start Using App',
+      prevBtn: 'Previous',
+      nextBtn: 'Next',
+      openTabBtn: 'Open this tab',
+      closeAria: 'Close user guide',
+      sectionTabs: [
+        '1. Callout Basics',
+        '2. ISO 286 Fits',
+        '3. ISO 2768-1',
+        '4. Gauge Blocks',
+        '5. GD&T 3D (14)',
+      ],
+      s1: {
+        heading: 'Quick Start & Reading an ISO Fit Callout',
+        intro:
+          'Every ISO 286 fit pairs an internal feature (Hole, UPPERCASE) with an external feature (Shaft, lowercase) around one shared Nominal Size.',
+        anatomyTitle: 'Callout Anatomy Example',
+        nominalTitle: 'Nominal Size (D)',
+        nominalDesc: 'Basic shared diameter in mm (1 – 3150 mm) used to determine the ISO diameter step.',
+        holeTitle: 'Hole Tolerance Zone',
+        holeDesc: 'UPPERCASE letter = Hole. "H" sets position (EI = 0); "7" sets IT7 accuracy width.',
+        shaftTitle: 'Shaft Tolerance Zone',
+        shaftDesc: 'lowercase letter = Shaft. "g" sets position (below 0); "6" sets IT6 accuracy width.',
+        glossaryTitle: 'Essential Metrology Symbols',
+        glossary: [
+          { code: 'ES / EI', title: 'Hole Upper / Lower Dev.', desc: 'Maximum (Dmax) & minimum (Dmin) offsets from nominal.' },
+          { code: 'es / ei', title: 'Shaft Upper / Lower Dev.', desc: 'Maximum (dmax) & minimum (dmin) offsets from nominal.' },
+          { code: 'Smax / Smin', title: 'Clearance Limits', desc: 'Positive gap when Hole is larger than Shaft (Clearance Fit).' },
+          { code: 'Nmax / Nmin', title: 'Interference Limits', desc: 'Press overlap when Shaft is larger than Hole (Interference Fit).' },
+          { code: 'H vs h', title: 'Hole Basis vs Shaft Basis', desc: 'Hole Basis (H) keeps hole fixed at 0 (most common); Shaft Basis (h) fixes shaft at 0.' },
+        ],
+      },
+      s2: {
+        heading: 'Tab 1 — ISO 286 Fits, Probability & Workshop Tools',
+        intro:
+          'Beyond instant limit tables and CAD copy callouts, Tab 1 includes four built-in engineering tools for both beginners and shop-floor inspectors:',
+        cards: [
+          {
+            key: 'wizard',
+            title: 'Fit Selection Wizard',
+            desc: 'Not sure which ISO letters to pick? Click "Fit Wizard" to answer 2 plain-language questions (motion & disassembly frequency) and apply a recommended fit in one click.',
+          },
+          {
+            key: 'prob',
+            title: 'Transition Fit 6σ Probability',
+            desc: 'Automatically appears for transition fits (H7/k6, H7/m6, H7/n6). Read the Bell Curve to see exact Clearance % vs. Interference % across production batches.',
+          },
+          {
+            key: 'checker',
+            title: 'Measured Part Go / No-Go Checker',
+            desc: 'Enter real caliper or micrometer readings (Dmeas, dmeas in mm) to get instant PASS / UNDERSIZE / OVERSIZE badges, actual assembled clearance, and live markers on the SVG chart.',
+          },
+          {
+            key: 'machining',
+            title: 'Assembly & Machining Feasibility',
+            desc: 'Checks whether hand assembly, mallet, press, or thermal shrink fit is needed, and maps the tightest IT grade to shop processes (e.g., IT5–IT6 needs grinding, not standard drilling or 3D printing).',
+          },
+        ],
+      },
+      s3: {
+        heading: 'Tab 2 — ISO 2768-1 General Tolerances',
+        intro:
+          'Instead of cluttering CAD drawings with tolerances on every single non-critical dimension, specify a single title-block class (e.g., ISO 2768-m) for untoleranced linear, chamfer/radius, and angular dimensions:',
+        mostCommonTag: 'Most Common',
+        classes: [
+          { code: 'f', name: 'Fine', desc: 'Precision CNC machining, tight jigs, and instrument housings.' },
+          { code: 'm', name: 'Medium', desc: 'Default general machine-shop milling and turning standard.' },
+          { code: 'c', name: 'Coarse', desc: 'Sheet metal bending, welded frames, and rough fabrication.' },
+          { code: 'v', name: 'Very Coarse', desc: 'Sand castings, heavy forgings, and flame-cut structural parts.' },
+        ],
+        tip: 'Enter any untoleranced dimension in mm and pick Linear, Chamfer/Radius, or Angular (shorter side length) to highlight the exact permissible ± deviation.',
+      },
+      s4: {
+        heading: 'Tab 3 — Metric Gauge Block Stack (M88/1 & M88/2)',
+        intro:
+          'Build minimum-block wrung stacks for calibrated 88-piece metric gauge block sets (ISO 3650) with exact 0.0001 mm integer math and visual steel block diagrams.',
+        m1Title: 'Set M88/1 (88 pcs)',
+        m1Desc: 'Fine decimal series starts at 1.001–1.009 mm & 1.01–1.49 mm — best for smaller dimensions down to ~1–3 mm.',
+        m2Title: 'Set M88/2 (88 pcs)',
+        m2Desc: 'Fine decimal series starts at 2.001–2.009 mm & 2.01–2.49 mm — thicker, more wear-resistant fine blocks.',
+        quickFillTitle: 'One-Click Quick-Fill from Tab 1',
+        quickFillDesc:
+          'Use the Dmax, Dmin, dmax, and dmin chips synced directly from your active ISO 286 fit to build Go/No-Go master reference stacks instantly (any multiple of 0.0005 mm).',
+        metrologyTip:
+          'Metrology rule: eliminate decimal digits right-to-left (0.0005 → 0.001 → 0.01 → 0.5 → 10) to keep stacks ≤ 5 unique blocks without ever repeating a block.',
+      },
+      s5: {
+        heading: 'Tab 4 — Interactive GD&T 3D Visualizer (All 14 Symbols)',
+        intro:
+          'Explore all 14 ISO 1101 / ASME Y14.5 geometric tolerances in real-time Three.js 3D with translucent cyan tolerance zones, gold Datum references, and live PASS/FAIL violation highlighting:',
+        groups: [
+          { name: 'Form (4)', symbols: '⏥  ⎯  ○  ⌭', datum: 'No Datum', desc: 'Flatness, Straightness, Circularity, Cylindricity.' },
+          { name: 'Profile (2)', symbols: '⌒  ⌓', datum: 'Free or Datum A', desc: 'Profile of a Line & Surface with toggleable Datum A.' },
+          { name: 'Orientation (3)', symbols: '∥  ⊥  ∠', datum: 'Datum A Req.', desc: 'Parallelism (0°), Perpendicularity (90°), Angularity (45°).' },
+          { name: 'Location (3)', symbols: '⌖  ◎  ⌯', datum: 'Datum A|B|C / A', desc: 'Position (∅t), Concentricity (∅t), Symmetry.' },
+          { name: 'Runout (2)', symbols: '↗  ⌰', datum: 'Datum Axis A', desc: '360° spinning shaft + live 3D dial indicator (FIM / TIR).' },
+        ],
+        controlsTitle: '3D Controls & Pass/Fail Testing',
+        controlsList: [
+          'Drag on the 3D canvas to orbit; scroll or pinch to zoom; use Reset View or Auto-Rotate anytime.',
+          'Drag the Actual Surface Error (e) slider past Tolerance Zone (t) — any region poking outside the cyan zone immediately turns bright red (FAIL).',
+          'In Runout mode, use Play / Pause 360° and watch the live Dial Indicator (FIM / TIR) needle track surface peaks and valleys.',
+        ],
+        exaggerationNote:
+          'Note: 3D surface deformations are visually exaggerated so micrometer-scale errors are easy to see and inspect.',
+      },
+    },
   },
   vi: {
     appTitle: 'Máy tính Dung sai & Lắp ghép ISO 286',
@@ -948,6 +1116,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     theme: {
       dark: 'Tối',
       light: 'Sáng',
+      guideBtn: 'Hướng dẫn',
     },
     controls: {
       nominalDiameter: 'Kích thước danh nghĩa (D)',
@@ -1572,6 +1741,117 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     footer: {
       reference: 'Tuân thủ chuẩn ISO 286-1:2010, ISO 286-2:2010, TCVN 2244-99 & ISO 2768-1:1989.',
       precisionNote: 'Mọi sai lệch được tính bằng µm và làm tròn chính xác theo bảng tiêu chuẩn ISO.',
+    },
+    guide: {
+      title: 'Hướng dẫn sử dụng nhanh',
+      subtitle: 'Tổng quan 4 mô-đun kỹ thuật cơ khí & đo lường chính xác trong ứng dụng',
+      dontShowAgain: 'Không tự hiện lại khi mở ứng dụng',
+      startUsingBtn: 'Bắt đầu sử dụng',
+      prevBtn: 'Trước',
+      nextBtn: 'Tiếp theo',
+      openTabBtn: 'Mở tab này',
+      closeAria: 'Đóng hướng dẫn sử dụng',
+      sectionTabs: [
+        '1. Đọc ký hiệu',
+        '2. Lắp ghép ISO 286',
+        '3. ISO 2768-1',
+        '4. Căn mẫu M88',
+        '5. GD&T 3D (14)',
+      ],
+      s1: {
+        heading: 'Bắt đầu nhanh & Cách đọc ký hiệu lắp ghép',
+        intro:
+          'Mọi lắp ghép ISO 286 đều kết hợp một chi tiết bao (Lỗ — CHỮ HOA) với một chi tiết bị bao (Trục — chữ thường) quanh cùng một Kích thước danh nghĩa.',
+        anatomyTitle: 'Phân tích ký hiệu mẫu',
+        nominalTitle: 'Kích thước danh nghĩa (D)',
+        nominalDesc: 'Đường kính cơ bản tính bằng mm (1 – 3150 mm) dùng để tra khoảng kích thước ISO.',
+        holeTitle: 'Miền dung sai Lỗ',
+        holeDesc: 'CHỮ HOA = Lỗ. "H" quy định vị trí miền (EI = 0); "7" là cấp chính xác IT7.',
+        shaftTitle: 'Miền dung sai Trục',
+        shaftDesc: 'chữ thường = Trục. "g" quy định vị trí (dưới 0); "6" là cấp chính xác IT6.',
+        glossaryTitle: 'Bảng ký hiệu đo lường cốt lõi',
+        glossary: [
+          { code: 'ES / EI', title: 'Sai lệch trên / dưới Lỗ', desc: 'Giới hạn lớn nhất (Dmax) & nhỏ nhất (Dmin) của lỗ.' },
+          { code: 'es / ei', title: 'Sai lệch trên / dưới Trục', desc: 'Giới hạn lớn nhất (dmax) & nhỏ nhất (dmin) của trục.' },
+          { code: 'Smax / Smin', title: 'Độ hở giới hạn', desc: 'Khe hở dương khi Lỗ lớn hơn Trục (Lắp lỏng).' },
+          { code: 'Nmax / Nmin', title: 'Độ dôi giới hạn', desc: 'Mức ép chặt khi Trục lớn hơn Lỗ (Lắp chặt).' },
+          { code: 'H và h', title: 'Hệ thống Lỗ vs Hệ thống Trục', desc: 'Hệ thống Lỗ (H) cố định lỗ ở 0 (phổ biến nhất); Hệ thống Trục (h) cố định trục ở 0.' },
+        ],
+      },
+      s2: {
+        heading: 'Tab 1 — Lắp ghép ISO 286, Xác suất & Công cụ Xưởng',
+        intro:
+          'Ngoài bảng tra sai lệch và sao chép ký hiệu CAD một chạm, Tab 1 tích hợp 4 công cụ thực chiến cho cả người mới và kỹ sư KCS:',
+        cards: [
+          {
+            key: 'wizard',
+            title: 'Trợ lý chọn kiểu lắp (Fit Wizard)',
+            desc: 'Chưa thuộc chữ cái ISO? Nhấn "Trợ lý chọn kiểu lắp", trả lời 2 câu hỏi trực quan (chuyển động & tần suất tháo lắp) rồi áp dụng kiểu lắp đề xuất chỉ bằng 1 cú nhấp.',
+          },
+          {
+            key: 'prob',
+            title: 'Xác suất Lắp trung gian 6σ',
+            desc: 'Tự động hiển thị với lắp trung gian (H7/k6, H7/m6, H7/n6). Đọc biểu đồ hình chuông để biết ngay % Lắp lỏng và % Lắp dôi trong sản xuất hàng loạt.',
+          },
+          {
+            key: 'checker',
+            title: 'Kiểm tra Đạt / Không đạt (Go / No-Go)',
+            desc: 'Nhập số đo thực tế từ thước kẹp/panme (Dmeas, dmeas theo mm) để nhận ngay kết quả ĐẠT / NHỎ HƠN / LỚN HƠN GIỚI HẠN cùng dấu kiểm tra trực tiếp trên sơ đồ SVG.',
+          },
+          {
+            key: 'machining',
+            title: 'Lắp ráp & Khả năng gia công',
+            desc: 'Gợi ý cách lắp (Tay, Búa mềm, Máy ép, Co nhiệt) và quy trình gia công ứng với cấp IT chặt nhất (ví dụ: IT5–IT6 cần mài tinh, không đạt được bằng khoan thường hay in 3D).',
+          },
+        ],
+      },
+      s3: {
+        heading: 'Tab 2 — Dung sai chung ISO 2768-1',
+        intro:
+          'Thay vì ghi dung sai cho từng kích thước không quan trọng trên bản vẽ CAD, chỉ cần ghi một cấp dung sai chung trên khung tên (ví dụ: ISO 2768-m) cho kích thước dài, vát mép và góc:',
+        mostCommonTag: 'Phổ biến nhất',
+        classes: [
+          { code: 'f', name: 'Tinh (Fine)', desc: 'Gia công CNC chính xác cao, đồ gá và vỏ dụng cụ đo.' },
+          { code: 'm', name: 'Trung bình (Medium)', desc: 'Tiêu chuẩn mặc định phổ biến nhất cho tiện, phay cơ khí.' },
+          { code: 'c', name: 'Thô (Coarse)', desc: 'Gia công kim loại tấm, khung kết cấu hàn và gia công thô.' },
+          { code: 'v', name: 'Rất thô (Very Coarse)', desc: 'Phôi đúc cát, phôi rèn nặng và cắt thép kết cấu.' },
+        ],
+        tip: 'Nhập bất kỳ kích thước nào (mm) và chọn Kích thước dài, Bán kính/Vát mép hoặc Góc (theo cạnh ngắn hơn) để tra ngay sai lệch ± cho phép.',
+      },
+      s4: {
+        heading: 'Tab 3 — Tổ hợp Căn mẫu (M88/1 & M88/2)',
+        intro:
+          'Tự động chọn tổ hợp ít căn nhất cho bộ 88 căn mẫu chuẩn (ISO 3650) bằng toán nguyên 0.0001 mm chính xác tuyệt đối kèm sơ đồ ghép khối thép trực quan.',
+        m1Title: 'Bộ căn M88/1 (88 căn)',
+        m1Desc: 'Nhóm thập phân bắt đầu từ 1.001–1.009 mm & 1.01–1.49 mm — ghép tốt các kích thước nhỏ từ ~1–3 mm.',
+        m2Title: 'Bộ căn M88/2 (88 căn)',
+        m2Desc: 'Nhóm thập phân bắt đầu từ 2.001–2.009 mm & 2.01–2.49 mm — căn dày, cứng vững và ít mòn hơn.',
+        quickFillTitle: 'Điền nhanh một chạm từ Tab 1',
+        quickFillDesc:
+          'Nhấn các nút Dmax, Dmin, dmax, dmin đồng bộ từ kiểu lắp ISO 286 hiện tại để lập ngay tổ hợp căn mẫu kiểm tra Go/No-Go (mọi bội số của 0.0005 mm).',
+        metrologyTip:
+          'Mẹo đo lường: khử từng chữ số thập phân từ phải sang trái (0.0005 → 0.001 → 0.01 → 0.5 → 10) để giữ tổng số căn ≤ 5 căn mà không bao giờ dùng trùng căn.',
+      },
+      s5: {
+        heading: 'Tab 4 — Mô phỏng GD&T 3D (Trọn bộ 14 ký hiệu)',
+        intro:
+          'Trực quan hóa toàn bộ 14 dung sai hình học ISO 1101 / TCVN 5906 bằng Three.js 3D với miền dung sai xanh lam, mặt/trục chuẩn vàng kim và tô đỏ vùng lỗi trực tiếp:',
+        groups: [
+          { name: 'Hình dạng (4)', symbols: '⏥  ⎯  ○  ⌭', datum: 'Không chuẩn', desc: 'Độ phẳng, Độ thẳng, Độ tròn, Độ trụ.' },
+          { name: 'Biên dạng (2)', symbols: '⌒  ⌓', datum: 'Tự do / Chuẩn A', desc: 'Biên dạng đường & mặt có công tắc Chuẩn A.' },
+          { name: 'Hướng (3)', symbols: '∥  ⊥  ∠', datum: 'Bắt buộc Chuẩn A', desc: 'Độ song song (0°), Vuông góc (90°), Nghiêng (45°).' },
+          { name: 'Vị trí (3)', symbols: '⌖  ◎  ⌯', datum: 'Chuẩn A|B|C / A', desc: 'Độ vị trí (∅t), Đồng tâm (∅t), Đối xứng.' },
+          { name: 'Độ đảo (2)', symbols: '↗  ⌰', datum: 'Trục chuẩn A', desc: 'Trục quay 360° + đồng hồ so 3D trực tiếp (FIM / TIR).' },
+        ],
+        controlsTitle: 'Thao tác 3D & Kiểm tra Đạt / Không đạt',
+        controlsList: [
+          'Kéo trên khung 3D để xoay góc nhìn; cuộn/chụm để thu phóng; nhấn Đặt lại góc nhìn hoặc Tự xoay bất kỳ lúc nào.',
+          'Kéo thanh Sai lệch thực tế (e) vượt quá Miền dung sai (t) — vùng bề mặt nhô khỏi miền xanh lam sẽ lập tức chuyển màu đỏ tươi (KHÔNG ĐẠT).',
+          'Ở nhóm Độ đảo, dùng nút Quay / Dừng 360° và quan sát kim Đồng hồ so (FIM / TIR) dao động trực tiếp theo biên dạng trục.',
+        ],
+        exaggerationNote:
+          'Lưu ý: Biến dạng bề mặt 3D được phóng đại tỷ lệ để người xem dễ quan sát các sai lệch cỡ micromet.',
+      },
     },
   },
 };
