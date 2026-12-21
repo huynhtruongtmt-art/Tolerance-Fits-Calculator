@@ -2,6 +2,12 @@ import type { AssemblyTier, FitType, MachiningTier, WorkshopNoteKey } from '../u
 import type { Iso2768Class } from '../utils/iso2768Engine';
 import type { GaugeBlockErrorCode, GaugeBlockSeriesKey } from '../utils/gaugeBlockEngine';
 import type { GdtFormType } from '../utils/gdtFormMath';
+import type {
+  ParallelKeyFitMode,
+  SplineAssemblyClass,
+  SplineCentering,
+  SplineSeries,
+} from '../utils/keysSplinesEngine';
 
 export type Language = 'en' | 'vi';
 
@@ -20,6 +26,7 @@ export interface Translations {
     iso2768: string;
     gaugeBlocks: string;
     gdt3d: string;
+    keysSplines: string;
   };
   theme: {
     dark: string;
@@ -290,6 +297,87 @@ export interface Translations {
       }
     >;
   };
+  keysSplines: {
+    title: string;
+    subtitle: string;
+    standardRef: string;
+    subModeKey: string;
+    subModeSpline: string;
+    unitLabel: string;
+    copyCallout: string;
+    copied: string;
+    preferredTag: string;
+    key: {
+      shaftDiameterLabel: string;
+      shaftDiameterHint: string;
+      shaftDiameterError: string;
+      fitModeLabel: string;
+      fitModes: Record<ParallelKeyFitMode, { label: string; short: string; desc: string }>;
+      diameterStepLabel: string;
+      crossSectionLabel: string;
+      lengthRangeLabel: string;
+      chamferLabel: string;
+      filletLabel: string;
+      keyHeightLabel: string;
+      shaftKeyFitTitle: string;
+      hubKeyFitTitle: string;
+      keyWidthZone: string;
+      shaftGrooveZone: string;
+      hubGrooveZone: string;
+      depthLimitsTitle: string;
+      shaftDepthLabel: string;
+      hubDepthLabel: string;
+      drawingDimLabel: string;
+      cadCalloutTitle: string;
+      keyPartLabel: string;
+      shaftPartLabel: string;
+      hubPartLabel: string;
+      svgTitle: string;
+      svgSubtitle: string;
+      svgShaftLabel: string;
+      svgHubLabel: string;
+      svgKeyLabel: string;
+      svgActiveFitLegend: string;
+      workshopTitle: string;
+      workshopNotes: Record<ParallelKeyFitMode, { summary: string; tip: string }>;
+      guideKeyNote: string;
+    };
+    spline: {
+      seriesLabel: string;
+      seriesNames: Record<SplineSeries, string>;
+      sizeLabel: string;
+      centeringLabel: string;
+      centeringNames: Record<SplineCentering, { label: string; short: string }>;
+      assemblyLabel: string;
+      assemblyNames: Record<SplineAssemblyClass, string>;
+      diameterFitOverride: string;
+      widthFitOverride: string;
+      geometrySummary: string;
+      teethCount: string;
+      minorDia: string;
+      majorDia: string;
+      toothWidth: string;
+      rootRelief: string;
+      chamferFillet: string;
+      roleCentering: string;
+      roleDriving: string;
+      roleNonCentering: string;
+      hubTolLabel: string;
+      shaftTolLabel: string;
+      freeReliefNote: string;
+      cadDesignationTitle: string;
+      assemblyCalloutLabel: string;
+      hubCalloutLabel: string;
+      shaftCalloutLabel: string;
+      svgTitle: string;
+      svgSubtitle: string;
+      svgCenteringLegend: string;
+      svgHubLabel: string;
+      svgShaftLabel: string;
+      workshopTitle: string;
+      centeringNotes: Record<SplineCentering, { heading: string; whenToUse: string; heatTreatment: string }>;
+    };
+  };
   footer: {
     reference: string;
     precisionNote: string;
@@ -303,7 +391,7 @@ export interface Translations {
     nextBtn: string;
     openTabBtn: string;
     closeAria: string;
-    sectionTabs: [string, string, string, string, string];
+    sectionTabs: [string, string, string, string, string, string];
     s1: {
       heading: string;
       intro: string;
@@ -348,6 +436,15 @@ export interface Translations {
       controlsList: string[];
       exaggerationNote: string;
     };
+    s6: {
+      heading: string;
+      intro: string;
+      keyTitle: string;
+      keyDesc: string;
+      splineTitle: string;
+      splineDesc: string;
+      centeringTip: string;
+    };
   };
 }
 
@@ -361,6 +458,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       iso2768: 'ISO 2768-1 General Tolerances',
       gaugeBlocks: 'Gauge Block Stack',
       gdt3d: 'GD&T 3D',
+      keysSplines: 'Keys & Splines',
     },
     theme: {
       dark: 'Dark',
@@ -987,13 +1085,150 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         },
       },
     },
+    keysSplines: {
+      title: 'Parallel Keys & Straight-Sided Splines',
+      subtitle: 'Standard dimensions, ISO tolerance zones, µm fit limits & CAD designations (TCVN 4216 / TCVN 2324-78)',
+      standardRef: 'TCVN 4216–4218 · TCVN 2324-78 · GOST 1139',
+      subModeKey: 'Parallel Key (Then bằng)',
+      subModeSpline: 'Straight-Sided Spline (Then hoa)',
+      unitLabel: 'Units',
+      copyCallout: 'Copy Callout',
+      copied: 'Copied',
+      preferredTag: 'Preferred',
+      key: {
+        shaftDiameterLabel: 'Shaft Diameter d (mm)',
+        shaftDiameterHint: '6 – 500 mm',
+        shaftDiameterError: 'Enter a shaft diameter between 6 and 500 mm (Table 4.1).',
+        fitModeLabel: 'Key Fit Class (Table 4.4)',
+        fitModes: {
+          free: {
+            label: 'Free Sliding',
+            short: 'H9 / D10',
+            desc: 'Axially sliding hub (e.g. gearbox sliding gears). Shaft H9/h9, Hub D10/h9.',
+          },
+          normal: {
+            label: 'Normal Fit',
+            short: 'N9 / JS9',
+            desc: 'Standard general-purpose batch production. Shaft N9/h9, Hub JS9/h9.',
+          },
+          tight: {
+            label: 'Tight Fit',
+            short: 'P9 / P9',
+            desc: 'Heavy shock/reversing loads & single-piece assembly. Shaft P9/h9, Hub P9/h9.',
+          },
+        },
+        diameterStepLabel: 'Shaft Range',
+        crossSectionLabel: 'Key Section b × h',
+        lengthRangeLabel: 'Std Length l',
+        chamferLabel: 'Key Chamfer s×45°',
+        filletLabel: 'Groove Fillet r',
+        keyHeightLabel: 'Key Height h Tol.',
+        shaftKeyFitTitle: 'Shaft Keyway – Key Fit (b)',
+        hubKeyFitTitle: 'Hub Keyway – Key Fit (b)',
+        keyWidthZone: 'Key (b)',
+        shaftGrooveZone: 'Shaft Keyway',
+        hubGrooveZone: 'Hub Keyway',
+        depthLimitsTitle: 'Keyway Depth Limits (Table 4.5)',
+        shaftDepthLabel: 'Shaft Depth t₁',
+        hubDepthLabel: 'Hub Depth t₂',
+        drawingDimLabel: 'Drawing Dim.',
+        cadCalloutTitle: 'CAD Drawing Callouts',
+        keyPartLabel: 'Parallel Key',
+        shaftPartLabel: 'Shaft Keyway',
+        hubPartLabel: 'Hub Keyway',
+        svgTitle: 'Parallel Key Cross-Section',
+        svgSubtitle: 'Shaft–Key–Hub geometry highlighting active width b mating flanks',
+        svgShaftLabel: 'Shaft (d)',
+        svgHubLabel: 'Hub',
+        svgKeyLabel: 'Key (b × h)',
+        svgActiveFitLegend: 'Active Width b Fit Flanks',
+        workshopTitle: 'Engineering & Workshop Notes',
+        workshopNotes: {
+          free: {
+            summary: 'Use Free Fit (Shaft H9/h9, Hub D10/h9) when the hub slides axially along the shaft or for very long keys where alignment errors must be absorbed.',
+            tip: 'Ensure smooth keyway flank finish (Ra ≤ 2.5 µm) and generous chamfering on key ends to prevent galling during axial sliding.',
+          },
+          normal: {
+            summary: 'Normal Fit (Shaft N9/h9, Hub JS9/h9) is the default choice in serial/mass production for pulleys, gears, and couplings under steady torque.',
+            tip: 'The key seats snugly in the shaft groove (N9/h9 transition) while allowing clean assembly/disassembly of the hub (JS9/h9) without damaging the shaft.',
+          },
+          tight: {
+            summary: 'Tight Fit (Shaft P9/h9, Hub P9/h9) prevents key hammering and fretting under heavy shock loads, frequent reversals, or single-piece heavy machinery.',
+            tip: 'Requires light press or brass-drift driving during assembly. Verify slot symmetry carefully because tight interference magnifies misalignment.',
+          },
+        },
+        guideKeyNote: 'Note (Guide Keys): For fixed guide keys with sliding hubs, the textbook also recommends Shaft N9/h9 paired with Hub D10/h9.',
+      },
+      spline: {
+        seriesLabel: 'Spline Series (Table 4.6)',
+        seriesNames: {
+          light: 'Light Series (Loạt nhẹ)',
+          medium: 'Medium Series (Loạt trung bình)',
+          heavy: 'Heavy Series (Loạt nặng)',
+        },
+        sizeLabel: 'Standard Size (z × d × D)',
+        centeringLabel: 'Centering Method (Fig. 4-5)',
+        centeringNames: {
+          D: { label: 'Outer Dia. D', short: 'Center on D' },
+          d: { label: 'Inner Dia. d', short: 'Center on d' },
+          b: { label: 'Tooth Flank b', short: 'Center on b' },
+        },
+        assemblyLabel: 'Assembly Fit Class',
+        assemblyNames: {
+          sliding: 'Sliding (Di động)',
+          fixed: 'Fixed / Transition (Cố định)',
+        },
+        diameterFitOverride: 'Centering Diameter Fit (Tables 4.9 / 4.11)',
+        widthFitOverride: 'Tooth Width b Fit (Tables 4.10 / 4.12 / 4.13)',
+        geometrySummary: 'Nominal Geometry (Table 4.6)',
+        teethCount: 'Teeth z',
+        minorDia: 'Minor d',
+        majorDia: 'Major D',
+        toothWidth: 'Width b',
+        rootRelief: 'Min Root d₁',
+        chamferFillet: 'Chamfer f / Fillet r',
+        roleCentering: 'Centering Element',
+        roleDriving: 'Torque Flank Fit',
+        roleNonCentering: 'Non-Centering (Table 4.14)',
+        hubTolLabel: 'Hub (Internal)',
+        shaftTolLabel: 'Shaft (External)',
+        freeReliefNote: 'Free relief: shaft root ≥ d₁',
+        cadDesignationTitle: 'TCVN 2324-78 CAD Drawing Designation',
+        assemblyCalloutLabel: 'Assembly Callout',
+        hubCalloutLabel: 'Hub Detail',
+        shaftCalloutLabel: 'Shaft Detail',
+        svgTitle: 'Straight-Sided Spline Cross-Section',
+        svgSubtitle: 'Exact z-tooth procedural cross-section highlighting active centering surfaces',
+        svgCenteringLegend: 'Active Centering Surfaces',
+        svgHubLabel: 'Hub',
+        svgShaftLabel: 'Shaft',
+        workshopTitle: 'Centering & Heat-Treatment Notes',
+        centeringNotes: {
+          D: {
+            heading: 'Centering on Outer Diameter D (Most Economical High-Precision Choice)',
+            whenToUse: 'Use when high concentricity is required and the hub is NOT through-hardened (hardness ≤ 35 HRC) so the hub bore can be finished cleanly by broaching and the shaft OD by cylindrical grinding.',
+            heatTreatment: 'Heat-treatment limit: Hardening the hub after broaching distorts D, and internal grinding of stepped spline major diameter D is impractical.',
+          },
+          d: {
+            heading: 'Centering on Inner Diameter d (Best for Hardened High-Precision Hubs)',
+            whenToUse: 'Use when BOTH high concentricity and high surface hardness (> 40–50 HRC, e.g. hardened gearbox sliding gears) are required.',
+            heatTreatment: 'Heat-treatment advantage: After carburizing/quenching, the hub bore d can be finish-ground on a standard internal cylindrical grinder, and the shaft root d on a profiled spline grinder (higher cost, highest accuracy).',
+          },
+          b: {
+            heading: 'Centering on Tooth Flanks b (Torque Sharing & Reversing Loads)',
+            whenToUse: 'Simplest to machine with lower concentricity precision; used when high torque distribution across all teeth or frequent load reversal is prioritized over tight radial runout.',
+            heatTreatment: 'Both D (H12/a11) and d (H11 / ≥ d₁) stay non-centering with generous radial clearance so all contact occurs strictly along tooth flanks b.',
+          },
+        },
+      },
+    },
     footer: {
-      reference: 'Compliant with ISO 286-1:2010, ISO 286-2:2010, TCVN 2244-99 & ISO 2768-1:1989.',
+      reference: 'Compliant with ISO 286-1:2010, ISO 286-2:2010, TCVN 2244-99, ISO 2768-1, TCVN 4216 & TCVN 2324-78.',
       precisionNote: 'All deviations computed in µm and formatted with exact ISO rounding.',
     },
     guide: {
       title: 'Quick User Guide',
-      subtitle: 'Complete walkthrough of all 4 mechanical engineering & metrology modules',
+      subtitle: 'Complete walkthrough of all 5 mechanical engineering & metrology modules',
       dontShowAgain: "Don't show automatically on startup",
       startUsingBtn: 'Start Using App',
       prevBtn: 'Previous',
@@ -1006,6 +1241,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         '3. ISO 2768-1',
         '4. Gauge Blocks',
         '5. GD&T 3D (14)',
+        '6. Keys & Splines',
       ],
       s1: {
         heading: 'Quick Start & Reading an ISO Fit Callout',
@@ -1101,6 +1337,19 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         exaggerationNote:
           'Note: 3D surface deformations are visually exaggerated so micrometer-scale errors are easy to see and inspect.',
       },
+      s6: {
+        heading: 'Tab 5 — Parallel Keys & Straight-Sided Splines',
+        intro:
+          'Look up standardized keyway and spline geometries directly from TCVN 4216–4218 & TCVN 2324-78 tables, with exact ISO 286 µm fit math and procedural cross-section diagrams:',
+        keyTitle: 'Parallel Keys (Then bằng)',
+        keyDesc:
+          'Enter shaft diameter d (6 – 500 mm) and choose Free (H9/D10), Normal (N9/JS9), or Tight (P9/P9) fit to get b×h, groove depths t₁/t₂ (+0.1/+0.2/+0.3 mm), drawing dimensions (d−t₁, d+t₂), and both Shaft–Key & Hub–Key width fits.',
+        splineTitle: 'Straight-Sided Splines (Then hoa răng chữ nhật)',
+        splineDesc:
+          'Select Light, Medium, or Heavy series and standard size (z × d × D), then choose Centering on D, d, or b and Sliding vs. Fixed assembly to compute exact D, d, and b limits plus a one-click TCVN CAD designation.',
+        centeringTip:
+          'Engineering rule of thumb: center on outer diameter D for economical unhardened broached hubs; switch to inner diameter d when the hub must be heat-treated (> 40 HRC) and finish-ground after quenching.',
+      },
     },
   },
   vi: {
@@ -1112,6 +1361,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       iso2768: 'Dung sai chung ISO 2768-1',
       gaugeBlocks: 'Tổ hợp Căn mẫu',
       gdt3d: 'Dung sai Hình học 3D',
+      keysSplines: 'Then bằng & Then hoa',
     },
     theme: {
       dark: 'Tối',
@@ -1738,13 +1988,150 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         },
       },
     },
+    keysSplines: {
+      title: 'Dung sai Lắp ghép Then bằng & Then hoa',
+      subtitle: 'Tra cứu kích thước tiêu chuẩn, miền dung sai, sai lệch µm & ký hiệu bản vẽ (TCVN 4216 / TCVN 2324-78)',
+      standardRef: 'TCVN 4216–4218 · TCVN 2324-78 · GOST 1139',
+      subModeKey: 'Then bằng (Parallel Key)',
+      subModeSpline: 'Then hoa răng chữ nhật (Spline)',
+      unitLabel: 'Đơn vị',
+      copyCallout: 'Sao chép ký hiệu',
+      copied: 'Đã chép',
+      preferredTag: 'Ưu tiên',
+      key: {
+        shaftDiameterLabel: 'Đường kính trục d (mm)',
+        shaftDiameterHint: '6 – 500 mm',
+        shaftDiameterError: 'Vui lòng nhập đường kính trục từ 6 đến 500 mm (Bảng 4.1).',
+        fitModeLabel: 'Kiểu lắp ghép then (Bảng 4.4)',
+        fitModes: {
+          free: {
+            label: 'Lắp lỏng (Xê dịch tự do)',
+            short: 'H9 / D10',
+            desc: 'Bạc di trượt dọc trục (bánh răng di trượt hộp số). Trục H9/h9, Bạc D10/h9.',
+          },
+          normal: {
+            label: 'Lắp trung bình (Bình thường)',
+            short: 'N9 / JS9',
+            desc: 'Thông dụng nhất trong sản xuất hàng loạt. Trục N9/h9, Bạc JS9/h9.',
+          },
+          tight: {
+            label: 'Lắp chặt (Độ dôi lớn)',
+            short: 'P9 / P9',
+            desc: 'Tải trọng va đập, đổi chiều hoặc sản xuất đơn chiếc. Trục P9/h9, Bạc P9/h9.',
+          },
+        },
+        diameterStepLabel: 'Khoảng đường kính',
+        crossSectionLabel: 'Tiết diện then b × h',
+        lengthRangeLabel: 'Chiều dài l',
+        chamferLabel: 'Mặt vát then s×45°',
+        filletLabel: 'Góc lượn rãnh r',
+        keyHeightLabel: 'Dung sai chiều cao h',
+        shaftKeyFitTitle: 'Lắp ghép Rãnh trục – Then (theo b)',
+        hubKeyFitTitle: 'Lắp ghép Rãnh bạc – Then (theo b)',
+        keyWidthZone: 'Then (b)',
+        shaftGrooveZone: 'Rãnh trên trục',
+        hubGrooveZone: 'Rãnh trên bạc',
+        depthLimitsTitle: 'Sai lệch chiều sâu rãnh then (Bảng 4.5)',
+        shaftDepthLabel: 'Chiều sâu rãnh trục t₁',
+        hubDepthLabel: 'Chiều sâu rãnh bạc t₂',
+        drawingDimLabel: 'KT ghi bản vẽ',
+        cadCalloutTitle: 'Ký hiệu ghi trên bản vẽ CAD',
+        keyPartLabel: 'Chi tiết Then bằng',
+        shaftPartLabel: 'Rãnh then trên trục',
+        hubPartLabel: 'Rãnh then trên bạc',
+        svgTitle: 'Mặt cắt ngang Mối ghép Then bằng',
+        svgSubtitle: 'Hình học Trục – Then – Bạc làm nổi bật hai mặt bên lắp ghép chiều rộng b',
+        svgShaftLabel: 'Trục (d)',
+        svgHubLabel: 'Bạc (Moay-ơ)',
+        svgKeyLabel: 'Then (b × h)',
+        svgActiveFitLegend: 'Mặt bên lắp ghép theo b',
+        workshopTitle: 'Ghi chú Kỹ thuật & Công nghệ Xưởng',
+        workshopNotes: {
+          free: {
+            summary: 'Chọn lắp lỏng (Trục H9/h9, Bạc D10/h9) khi bạc cần trượt dọc trục nhẹ nhàng hoặc khi chiều dài then lớn cần độ hở bù sai số vị trí rãnh.',
+            tip: 'Gia công nhẵn mặt bên rãnh then (Ra ≤ 2,5 µm) và vát mép đầu then đầy đủ để tránh kẹt xước khi bạc di trượt.',
+          },
+          normal: {
+            summary: 'Kiểu lắp bình thường (Trục N9/h9, Bạc JS9/h9) là lựa chọn tiêu chuẩn cho sản xuất hàng loạt (bánh răng, bánh đai, khớp nối tải ổn định).',
+            tip: 'Then lắp cố định vừa khít trong rãnh trục (N9/h9) giúp không bị lỏng rơi, trong khi rãnh bạc (JS9/h9) dễ tháo lắp bảo dưỡng.',
+          },
+          tight: {
+            summary: 'Kiểu lắp chắc (Trục P9/h9, Bạc P9/h9) chống va đập làm dập cạnh then khi tải trọng đổi chiều liên tục hoặc chịu va đập mạnh.',
+            tip: 'Cần ép nhẹ hoặc đóng bằng búa đồng khi lắp. Kiểm soát chặt độ đối xứng rãnh then vì độ dôi lớn rất nhạy với sai lệch vị trí.',
+          },
+        },
+        guideKeyNote: 'Ghi chú (Then dẫn hướng): Khi bạc di trượt trên then cố định dài, giáo trình khuyến nghị ghép rãnh trục N9/h9 kết hợp rãnh bạc D10/h9.',
+      },
+      spline: {
+        seriesLabel: 'Loạt then hoa (Bảng 4.6)',
+        seriesNames: {
+          light: 'Loạt nhẹ (Light)',
+          medium: 'Loạt trung bình (Medium)',
+          heavy: 'Loạt nặng (Heavy)',
+        },
+        sizeLabel: 'Kích thước tiêu chuẩn (z × d × D)',
+        centeringLabel: 'Phương pháp định tâm (Hình 4-5)',
+        centeringNames: {
+          D: { label: 'Đường kính ngoài D', short: 'Định tâm theo D' },
+          d: { label: 'Đường kính trong d', short: 'Định tâm theo d' },
+          b: { label: 'Mặt bên răng b', short: 'Định tâm theo b' },
+        },
+        assemblyLabel: 'Điều kiện làm việc',
+        assemblyNames: {
+          sliding: 'Di động (Trượt dọc trục)',
+          fixed: 'Cố định / Trung gian',
+        },
+        diameterFitOverride: 'Kiểu lắp đường kính định tâm (Bảng 4.9 / 4.11)',
+        widthFitOverride: 'Kiểu lắp chiều rộng b (Bảng 4.10 / 4.12 / 4.13)',
+        geometrySummary: 'Thông số hình học danh nghĩa (Bảng 4.6)',
+        teethCount: 'Số răng z',
+        minorDia: 'ĐK trong d',
+        majorDia: 'ĐK ngoài D',
+        toothWidth: 'Bề rộng b',
+        rootRelief: 'ĐK chân d₁ (min)',
+        chamferFillet: 'Vát f / Góc lượn r',
+        roleCentering: 'Yếu tố định tâm',
+        roleDriving: 'Yếu tố truyền lực',
+        roleNonCentering: 'Không định tâm (Bảng 4.14)',
+        hubTolLabel: 'Lỗ bạc then hoa',
+        shaftTolLabel: 'Trục then hoa',
+        freeReliefNote: 'Không lắp ghép: d trục ≥ d₁',
+        cadDesignationTitle: 'Ký hiệu lắp ghép then hoa trên bản vẽ (TCVN 2324-78)',
+        assemblyCalloutLabel: 'Ký hiệu mối ghép',
+        hubCalloutLabel: 'Chi tiết Lỗ (Bạc)',
+        shaftCalloutLabel: 'Chi tiết Trục',
+        svgTitle: 'Mặt cắt ngang Mối ghép Then hoa',
+        svgSubtitle: 'Vẽ chính xác z răng theo Bảng 4.6 và làm nổi bật bề mặt định tâm đang chọn',
+        svgCenteringLegend: 'Bề mặt định tâm đang kích hoạt',
+        svgHubLabel: 'Bạc (Lỗ)',
+        svgShaftLabel: 'Trục',
+        workshopTitle: 'Hướng dẫn chọn Định tâm & Nhiệt luyện',
+        centeringNotes: {
+          D: {
+            heading: 'Định tâm theo Đường kính ngoài D (Kinh tế nhất khi cần độ đồng tâm cao)',
+            whenToUse: 'Dùng khi cần độ đồng tâm cao nhưng chi tiết bạc KHÔNG yêu cầu độ cứng quá cao (≤ 35 HRC): lỗ bạc gia công bằng chuốt, đường kính ngoài trục D dễ mài tròn ngoài chính xác.',
+            heatTreatment: 'Lưu ý nhiệt luyện: Nếu tôi cứng bạc sau khi chuốt sẽ gây biến dạng bề mặt D, mà mài tròn trong bề mặt D ngắt quãng rất khó thực hiện.',
+          },
+          d: {
+            heading: 'Định tâm theo Đường kính trong d (Tối ưu cho bạc tôi cứng chính xác cao)',
+            whenToUse: 'Dùng khi vừa yêu cầu độ đồng tâm cao vừa cần độ cứng bề mặt bạc cao (> 40–50 HRC, ví dụ bánh răng hộp tốc độ nhiệt luyện).',
+            heatTreatment: 'Ưu thế nhiệt luyện: Sau khi thấm cacbon và tôi cứng, lỗ trong d của bạc được mài tròn trong chính xác, còn chân răng trục d được mài định hình (giá thành cao hơn nhưng chính xác nhất).',
+          },
+          b: {
+            heading: 'Định tâm theo Mặt bên răng b (Đơn giản, phân bố đều mô-men xoắn)',
+            whenToUse: 'Chế tạo đơn giản nhưng độ chính xác đồng tâm thấp hơn nên ít dùng cho trục quay nhanh; phù hợp khi cần truyền mô-men lớn hoặc đảo chiều tải trọng liên tục.',
+            heatTreatment: 'Cả hai đường kính D (H12/a11) và d (H11 / ≥ d₁) đều là yếu tố không định tâm có khe hở hướng kính lớn để toàn bộ tiếp xúc tập trung ở mặt bên b.',
+          },
+        },
+      },
+    },
     footer: {
-      reference: 'Tuân thủ chuẩn ISO 286-1:2010, ISO 286-2:2010, TCVN 2244-99 & ISO 2768-1:1989.',
+      reference: 'Tuân thủ chuẩn ISO 286-1:2010, ISO 286-2:2010, TCVN 2244-99, ISO 2768-1, TCVN 4216 & TCVN 2324-78.',
       precisionNote: 'Mọi sai lệch được tính bằng µm và làm tròn chính xác theo bảng tiêu chuẩn ISO.',
     },
     guide: {
       title: 'Hướng dẫn sử dụng nhanh',
-      subtitle: 'Tổng quan 4 mô-đun kỹ thuật cơ khí & đo lường chính xác trong ứng dụng',
+      subtitle: 'Tổng quan 5 mô-đun kỹ thuật cơ khí & đo lường chính xác trong ứng dụng',
       dontShowAgain: 'Không tự hiện lại khi mở ứng dụng',
       startUsingBtn: 'Bắt đầu sử dụng',
       prevBtn: 'Trước',
@@ -1757,6 +2144,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         '3. ISO 2768-1',
         '4. Căn mẫu M88',
         '5. GD&T 3D (14)',
+        '6. Then & Then hoa',
       ],
       s1: {
         heading: 'Bắt đầu nhanh & Cách đọc ký hiệu lắp ghép',
@@ -1851,6 +2239,19 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         ],
         exaggerationNote:
           'Lưu ý: Biến dạng bề mặt 3D được phóng đại tỷ lệ để người xem dễ quan sát các sai lệch cỡ micromet.',
+      },
+      s6: {
+        heading: 'Tab 5 — Dung sai Then bằng & Then hoa răng chữ nhật',
+        intro:
+          'Tra cứu trực tiếp các bảng tiêu chuẩn TCVN 4216–4218 & TCVN 2324-78 kèm tính toán sai lệch µm theo ISO 286 và sơ đồ mặt cắt SVG trực quan:',
+        keyTitle: 'Mối ghép Then bằng (Bảng 4.1, 4.4, 4.5)',
+        keyDesc:
+          'Nhập đường kính trục d (6 – 500 mm) và chọn kiểu lắp Lỏng (H9/D10), Trung bình (N9/JS9) hoặc Chặt (P9/P9) để tra ngay b×h, chiều sâu rãnh t₁/t₂ (+0,1/+0,2/+0,3 mm), kích thước ghi bản vẽ (d−t₁, d+t₂) và độ hở/độ dôi với trục & bạc.',
+        splineTitle: 'Mối ghép Then hoa răng chữ nhật (Bảng 4.6 – 4.14)',
+        splineDesc:
+          'Chọn loạt (Nhẹ / Trung bình / Nặng), kích thước chuẩn (z × d × D), phương pháp định tâm (theo D, theo d hoặc mặt bên b) và kiểu lắp (Di động / Cố định) để tính đủ sai lệch D, d, b và sao chép ký hiệu chuẩn bản vẽ.',
+        centeringTip:
+          'Kinh nghiệm thiết kế: chọn định tâm theo D để kinh tế với bạc chưa tôi cứng (chuốt lỗ); chuyển sang định tâm theo d khi bạc cần tôi cứng (> 40 HRC) và mài tròn trong sau nhiệt luyện.',
       },
     },
   },

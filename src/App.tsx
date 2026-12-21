@@ -19,6 +19,7 @@ import {
   Layers,
   Box,
   HelpCircle,
+  KeyRound,
 } from 'lucide-react';
 import {
   calculateFit,
@@ -46,6 +47,7 @@ import { MeasurementCheckerCard } from './components/MeasurementCheckerCard';
 import { FitWizardModal, type WizardFitSelection } from './components/FitWizardModal';
 import { Iso2768Tab } from './components/Iso2768Tab';
 import { GaugeBlockTab } from './components/GaugeBlockTab';
+import { KeysSplinesTab } from './components/KeysSplinesTab';
 import {
   UserGuideModal,
   USER_GUIDE_STORAGE_KEY,
@@ -54,7 +56,7 @@ import {
 
 const GdtVisualizerTab = lazy(() => import('./components/GdtVisualizerTab'));
 
-type ActiveTab = 'iso286' | 'iso2768' | 'gaugeBlocks' | 'gdt3d';
+type ActiveTab = 'iso286' | 'iso2768' | 'gaugeBlocks' | 'gdt3d' | 'keysSplines';
 
 function formatDev(valUm: number, unit: DisplayUnit): string {
   return unit === 'mm' ? `${formatDeviationMm(valUm)} mm` : `${formatDeviationUm(valUm)} µm`;
@@ -404,6 +406,19 @@ export function App() {
             <Box className="w-3.5 h-3.5 shrink-0" />
             {t.tabs.gdt3d}
           </button>
+          <button
+            type="button"
+            data-testid="tab-keys-splines"
+            onClick={() => setActiveTab('keysSplines')}
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+              activeTab === 'keysSplines'
+                ? 'border-sky-500 text-sky-600 dark:text-sky-400'
+                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            <KeyRound className="w-3.5 h-3.5 shrink-0" />
+            {t.tabs.keysSplines}
+          </button>
         </div>
       </header>
 
@@ -413,6 +428,8 @@ export function App() {
           <Iso2768Tab t={t} />
         ) : activeTab === 'gaugeBlocks' ? (
           <GaugeBlockTab activeFit={result} isDark={isDark} t={t} />
+        ) : activeTab === 'keysSplines' ? (
+          <KeysSplinesTab isDark={isDark} unit={unit} onUnitChange={setUnit} t={t} />
         ) : activeTab === 'gdt3d' ? (
           <Suspense
             fallback={

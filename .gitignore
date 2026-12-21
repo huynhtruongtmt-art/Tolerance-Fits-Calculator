@@ -9,6 +9,8 @@ dist-ssr/
 # Local private files
 Link179Textbook.docx
 *.docx
+Sổ tay dung sai lắp ghép - textbook 24.pdf
+*.pdf
 
 # Logs
 npm-debug.log*
