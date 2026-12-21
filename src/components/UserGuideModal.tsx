@@ -21,7 +21,7 @@ import type { Translations } from '../i18n/translations';
 
 export const USER_GUIDE_STORAGE_KEY = 'iso286_guide_seen_v2';
 
-export type GuideTargetTab = 'iso286' | 'iso2768' | 'gaugeBlocks' | 'gdt3d' | 'keysSplines';
+export type GuideTargetTab = 'iso286' | 'iso2768' | 'gaugeBlocks' | 'gdt3d' | 'keysSplines' | 'gears';
 
 interface UserGuideModalProps {
   isOpen: boolean;
@@ -38,7 +38,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
   initialDontShow,
   t,
 }) => {
-  const [section, setSection] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
+  const [section, setSection] = useState<0 | 1 | 2 | 3 | 4 | 5 | 6>(0);
   const [dontShowAgain, setDontShowAgain] = useState<boolean>(initialDontShow);
 
   useEffect(() => {
@@ -75,6 +75,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
     <Layers key="3" className="w-3.5 h-3.5 shrink-0" />,
     <Box key="4" className="w-3.5 h-3.5 shrink-0" />,
     <KeyRound key="5" className="w-3.5 h-3.5 shrink-0" />,
+    <Cog key="6" className="w-3.5 h-3.5 shrink-0" />,
   ];
 
   const toolCardIcon = (key: 'wizard' | 'prob' | 'checker' | 'machining') => {
@@ -137,7 +138,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
           aria-label={t.guide.title}
         >
           <div className="flex flex-wrap gap-1.5">
-            {([0, 1, 2, 3, 4, 5] as const).map((idx) => {
+            {([0, 1, 2, 3, 4, 5, 6] as const).map((idx) => {
               const isActive = section === idx;
               return (
                 <button
@@ -531,6 +532,51 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
               </div>
             </div>
           )}
+
+          {/* SECTION 7: TAB 6 — CYLINDRICAL GEAR TOLERANCES */}
+          {section === 6 && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
+                    {t.guide.s7.heading}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300 mt-1">
+                    {t.guide.s7.intro}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleJump('gears')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/30 hover:bg-sky-500/20 transition-colors cursor-pointer shrink-0"
+                >
+                  <ExternalLink className="w-3 h-3" />
+                  {t.guide.openTabBtn}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {t.guide.s7.norms.map((norm) => (
+                  <div
+                    key={norm.title}
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#0d131c] p-3 space-y-1"
+                  >
+                    <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                      {norm.title}
+                    </div>
+                    <p className="text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-400">
+                      {norm.desc}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 flex items-start gap-2 text-xs text-amber-800 dark:text-amber-200">
+                <Info className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                <span>{t.guide.s7.ruleTip}</span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Sticky Modal Footer */}
@@ -549,17 +595,17 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             {section > 0 && (
               <button
                 type="button"
-                onClick={() => setSection((s) => (s - 1) as 0 | 1 | 2 | 3 | 4 | 5)}
+                onClick={() => setSection((s) => (s - 1) as 0 | 1 | 2 | 3 | 4 | 5 | 6)}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111722] text-slate-700 dark:text-slate-200 hover:border-sky-500 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 {t.guide.prevBtn}
               </button>
             )}
-            {section < 5 && (
+            {section < 6 && (
               <button
                 type="button"
-                onClick={() => setSection((s) => (s + 1) as 0 | 1 | 2 | 3 | 4 | 5)}
+                onClick={() => setSection((s) => (s + 1) as 0 | 1 | 2 | 3 | 4 | 5 | 6)}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 transition-colors cursor-pointer"
               >
                 {t.guide.nextBtn}

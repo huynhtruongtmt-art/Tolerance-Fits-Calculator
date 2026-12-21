@@ -8,6 +8,10 @@ import type {
   SplineCentering,
   SplineSeries,
 } from '../utils/keysSplinesEngine';
+import type {
+  GearAccuracyGrade,
+  GearBacklashClass,
+} from '../utils/gearToleranceEngine';
 
 export type Language = 'en' | 'vi';
 
@@ -27,6 +31,7 @@ export interface Translations {
     gaugeBlocks: string;
     gdt3d: string;
     keysSplines: string;
+    gears: string;
   };
   theme: {
     dark: string;
@@ -378,6 +383,96 @@ export interface Translations {
       centeringNotes: Record<SplineCentering, { heading: string; whenToUse: string; heatTreatment: string }>;
     };
   };
+  gears: {
+    title: string;
+    subtitle: string;
+    standardRef: string;
+    unitLabel: string;
+    moduleLabel: string;
+    teethLabel: string;
+    pitchDiaLabel: string;
+    overrideDiaLabel: string;
+    faceWidthLabel: string;
+    centerDistLabel: string;
+    gradeModeLabel: string;
+    uniformMode: string;
+    mixedMode: string;
+    uniformGradeLabel: string;
+    kinematicGradeShort: string;
+    smoothnessGradeShort: string;
+    contactGradeShort: string;
+    backlashClassLabel: string;
+    backlashTolLabel: string;
+    matchingDefault: string;
+    gradeRuleHint: string;
+    gradeRuleViolation: string;
+    backlashUnsupportedWarn: string;
+    cadCalloutTitle: string;
+    compactCallout: string;
+    fullCallout: string;
+    copyCallout: string;
+    copied: string;
+    notSpecified: string;
+    norm1Title: string;
+    norm1Subtitle: string;
+    norm2Title: string;
+    norm2Subtitle: string;
+    norm3Title: string;
+    norm3Subtitle: string;
+    norm4Title: string;
+    norm4Subtitle: string;
+    metrics: {
+      fr: string;
+      fp: string;
+      fiSingleKin: string;
+      fiDoubleKin: string;
+      fvw: string;
+      fc: string;
+      fpt: string;
+      fpb: string;
+      ff: string;
+      fiSingleSmooth: string;
+      fiDoubleSmooth: string;
+      fBeta: string;
+      fx: string;
+      fy: string;
+      fpxn: string;
+      fk: string;
+      jnMin: string;
+      fa: string;
+      eHs: string;
+      tH: string;
+      eCs: string;
+      tC: string;
+      eWe: string;
+      eWme: string;
+      tWm: string;
+      tW: string;
+    };
+    contactPatchTitle: string;
+    contactPatchLength: string;
+    contactPatchHeight: string;
+    svgTitle: string;
+    svgSubtitle: string;
+    svgPitchCircle: string;
+    svgBacklash: string;
+    svgToothFlank: string;
+    svgContactArea: string;
+    backlashClassDesc: Record<GearBacklashClass, string>;
+    applicationTitle: string;
+    speedLimitLabel: string;
+    roughnessLabel: string;
+    efficiencyLabel: string;
+    gradeBadgePrefix: string;
+    processLabel: string;
+    gradeApps: Record<GearAccuracyGrade, { title: string; applications: string; machining: string }>;
+    inspectionTitle: string;
+    spanCalcTitle: string;
+    spanTeethLabel: string;
+    spanNominalLabel: string;
+    spanLimitsLabel: string;
+    inspectionTips: string[];
+  };
   footer: {
     reference: string;
     precisionNote: string;
@@ -391,7 +486,7 @@ export interface Translations {
     nextBtn: string;
     openTabBtn: string;
     closeAria: string;
-    sectionTabs: [string, string, string, string, string, string];
+    sectionTabs: [string, string, string, string, string, string, string];
     s1: {
       heading: string;
       intro: string;
@@ -445,6 +540,12 @@ export interface Translations {
       splineDesc: string;
       centeringTip: string;
     };
+    s7: {
+      heading: string;
+      intro: string;
+      norms: Array<{ title: string; desc: string }>;
+      ruleTip: string;
+    };
   };
 }
 
@@ -459,6 +560,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       gaugeBlocks: 'Gauge Block Stack',
       gdt3d: 'GD&T 3D',
       keysSplines: 'Keys & Splines',
+      gears: 'Gears',
     },
     theme: {
       dark: 'Dark',
@@ -1222,13 +1324,135 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         },
       },
     },
+    gears: {
+      title: 'Cylindrical Gear Tolerances (TCVN 1067-84)',
+      subtitle: '4-Norm precision lookup (Kinematic, Smoothness, Tooth Contact & Backlash) from Tables 7.7 – 7.24',
+      standardRef: 'TCVN 1067-84 · GOST 1643-81',
+      unitLabel: 'Units',
+      moduleLabel: 'Module m (mm)',
+      teethLabel: 'Teeth z',
+      pitchDiaLabel: 'Pitch Dia. d',
+      overrideDiaLabel: 'Custom d',
+      faceWidthLabel: 'Face Width b (mm)',
+      centerDistLabel: 'Center Dist. a_w (mm)',
+      gradeModeLabel: 'Accuracy Grades (6–9)',
+      uniformMode: 'Uniform (e.g. 7)',
+      mixedMode: 'Mixed (K-S-C)',
+      uniformGradeLabel: 'Accuracy Grade',
+      kinematicGradeShort: 'Kinematic (K)',
+      smoothnessGradeShort: 'Smoothness (S)',
+      contactGradeShort: 'Contact (C)',
+      backlashClassLabel: 'Backlash Class (A–H)',
+      backlashTolLabel: 'Backlash Tol. Class',
+      matchingDefault: 'Matching',
+      gradeRuleHint: 'TCVN 1067-84 rule: K−2 ≤ S ≤ K+1 and S−1 ≤ C ≤ S+1',
+      gradeRuleViolation: 'Mixed grade combination outside TCVN 1067-84 limits (K−2 ≤ S ≤ K+1, S−1 ≤ C ≤ S+1).',
+      backlashUnsupportedWarn: 'Selected Backlash Class (H/E/D) is only tabulated for finer smoothness grades in Tables 7.17–7.23.',
+      cadCalloutTitle: 'TCVN 1067-84 Drawing Designation',
+      compactCallout: 'Standard Drawing Callout',
+      fullCallout: 'Explicit 3-Norm Callout',
+      copyCallout: 'Copy Callout',
+      copied: 'Copied',
+      notSpecified: 'N/A',
+      norm1Title: '1. Kinematic Accuracy',
+      norm1Subtitle: 'Tables 7.7 & 7.8 — 1-revolution transmission error',
+      norm2Title: '2. Smoothness of Operation',
+      norm2Subtitle: 'Table 7.9 — High-frequency noise & dynamic impact',
+      norm3Title: '3. Tooth Contact & Alignment',
+      norm3Subtitle: 'Tables 7.12 & 7.13 — Load distribution along flank',
+      norm4Title: '4. Backlash & Center Distance',
+      norm4Subtitle: 'Tables 7.16 – 7.24 — Side clearance & tooth thickness',
+      metrics: {
+        fr: 'Radial Runout (Fr)',
+        fp: 'Cumulative Pitch Error (Fp)',
+        fiSingleKin: "Tangential Composite (Fi' = Fp+ff)",
+        fiDoubleKin: 'Radial Composite 1-Rev (Fi")',
+        fvw: 'Span Variation (Fvw)',
+        fc: 'Tooth Rolling Error (Fc)',
+        fpt: 'Pitch Deviation (±fpt)',
+        fpb: 'Base Pitch Deviation (±fpb)',
+        ff: 'Profile Error (ff)',
+        fiSingleSmooth: "Tooth-to-Tooth Tangential (fi')",
+        fiDoubleSmooth: 'Tooth-to-Tooth Radial (fi")',
+        fBeta: 'Helix / Alignment Error (Fβ)',
+        fx: 'Axis Parallelism Error (fx)',
+        fy: 'Axis Skew Error (fy)',
+        fpxn: 'Axial Pitch Error (±Fpxn)',
+        fk: 'Contact Line Error (Fk)',
+        jnMin: 'Min Guaranteed Backlash (jn min)',
+        fa: 'Center Distance Dev. (±fa)',
+        eHs: 'Min Profile Shift (-EHs)',
+        tH: 'Profile Shift Tol. (TH)',
+        eCs: 'Min Tooth Thickness Dev. (-Ecs)',
+        tC: 'Tooth Thickness Tol. (Tc)',
+        eWe: 'Min Span Dev. Single (-EWe)',
+        eWme: 'Min Mean Span Dev. (-EWme)',
+        tWm: 'Mean Span Tol. (Twm)',
+        tW: 'Single Span Tol. (Tw)',
+      },
+      contactPatchTitle: 'Min Total Contact Patch (Table 7.13)',
+      contactPatchLength: 'Tooth Length',
+      contactPatchHeight: 'Tooth Height',
+      svgTitle: 'Cylindrical Gear Metrology Schematic',
+      svgSubtitle: 'Live annotations for Fr, ±fpt, ff, jn min, Fβ & active tooth contact patch',
+      svgPitchCircle: 'Pitch Circle Ød',
+      svgBacklash: 'Backlash jn min',
+      svgToothFlank: 'Tooth Flank (b)',
+      svgContactArea: 'Contact Patch',
+      backlashClassDesc: {
+        H: 'Zero min backlash (jn min = 0) — Precision reversing / indexing drives',
+        E: 'Very small backlash — High-accuracy machine-tool drives',
+        D: 'Reduced backlash — Precision gearboxes & servo reducers',
+        C: 'Moderate-small backlash — Automotive & precision industrial drives',
+        B: 'Normal standard backlash — General industrial gearboxes & reducers',
+        A: 'Large backlash — High thermal expansion, heavy / agricultural machinery',
+      },
+      applicationTitle: 'Application & Process Guidance (Table 7.14)',
+      speedLimitLabel: 'Max Pitch Velocity',
+      roughnessLabel: 'Flank Roughness',
+      efficiencyLabel: 'Min Efficiency',
+      gradeBadgePrefix: 'Grade',
+      processLabel: 'Process:',
+      gradeApps: {
+        6: {
+          title: 'Grade 6 — High-Speed Precision Gears',
+          applications: 'High-speed low-noise drives, aerospace, automotive transmissions, precision machine-tool spindles & indexing mechanisms.',
+          machining: 'Precision hobbing/shaping followed by careful profile/generating grinding or precision shaving.',
+        },
+        7: {
+          title: 'Grade 7 — Standard Precision Industrial Drives',
+          applications: 'Medium-high speed reducers, automotive & tractor gearboxes, machine-tool feed drives, general precision power transmission.',
+          machining: 'Precision hobbing on accurate gear machines; hardened gears require final grinding, shaving, or lapping.',
+        },
+        8: {
+          title: 'Grade 8 — General Engineering Gearboxes',
+          applications: 'General-purpose industrial reducers, cranes & hoists, conveyors, standard machine tools (non-indexing), heavy trucks.',
+          machining: 'Standard hobbing or gear shaping (no grinding required unless heat-treated and distorted).',
+        },
+        9: {
+          title: 'Grade 9 — Low-Speed / Heavy-Duty Machinery',
+          applications: 'Low-speed agricultural machinery, mining winches, coarse open gears, and non-critical auxiliary drives.',
+          machining: 'Any standard gear cutting method; no special flank finishing required.',
+        },
+      },
+      inspectionTitle: 'Shop-Floor Inspection & Span Measurement (W)',
+      spanCalcTitle: 'Base Tangent Span Reference (α = 20°, x = 0 Spur)',
+      spanTeethLabel: 'Spanned Teeth (k)',
+      spanNominalLabel: 'Nominal Span (W)',
+      spanLimitsLabel: 'Target Span Range (W − EWe − Tw .. W − EWe)',
+      inspectionTips: [
+        'Use a disc micrometer (panme đo pháp tuyến chung) over k teeth to measure span W at 3–4 angular positions: the average verifies -EWme ± Twm and the max−min spread directly checks Fvw!',
+        'Use a double-flank gear roll tester (máy kiểm tra ăn khớp hai phía) against a master gear to verify Fi" (1-revolution) and fi" (tooth-to-tooth) rapidly on the production line.',
+        'Apply Prussian blue (bột màu xanh) to pinion flanks and roll under light load to inspect the Tooth Contact Patch against Table 7.13 minimum length % × height %.',
+      ],
+    },
     footer: {
-      reference: 'Compliant with ISO 286-1:2010, ISO 286-2:2010, TCVN 2244-99, ISO 2768-1, TCVN 4216 & TCVN 2324-78.',
-      precisionNote: 'All deviations computed in µm and formatted with exact ISO rounding.',
+      reference: 'Compliant with ISO 286-1/2, TCVN 2244-99, ISO 2768-1, TCVN 4216, TCVN 2324-78 & TCVN 1067-84.',
+      precisionNote: 'All deviations computed in µm and formatted with exact standard rounding.',
     },
     guide: {
       title: 'Quick User Guide',
-      subtitle: 'Complete walkthrough of all 5 mechanical engineering & metrology modules',
+      subtitle: 'Complete walkthrough of all 6 mechanical engineering & metrology modules',
       dontShowAgain: "Don't show automatically on startup",
       startUsingBtn: 'Start Using App',
       prevBtn: 'Previous',
@@ -1242,6 +1466,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         '4. Gauge Blocks',
         '5. GD&T 3D (14)',
         '6. Keys & Splines',
+        '7. Gears',
       ],
       s1: {
         heading: 'Quick Start & Reading an ISO Fit Callout',
@@ -1350,6 +1575,19 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         centeringTip:
           'Engineering rule of thumb: center on outer diameter D for economical unhardened broached hubs; switch to inner diameter d when the hub must be heat-treated (> 40 HRC) and finish-ground after quenching.',
       },
+      s7: {
+        heading: 'Tab 6 — Cylindrical Gear Tolerances (TCVN 1067-84 / GOST 1643-81)',
+        intro:
+          'Enter module m, tooth count z (auto-computing d = m·z), face width b, and center distance a_w to look up all 4 standard gear tolerance norms directly from Tables 7.7–7.24:',
+        norms: [
+          { title: '1. Kinematic Accuracy (Fr, Fp, Fi\', Fvw)', desc: 'Controls cumulative rotational accuracy over one full gear revolution (Tables 7.7 & 7.8).' },
+          { title: '2. Smoothness (±fpt, ±fpb, ff, fi\')', desc: 'Controls tooth-to-tooth meshing impact, vibration, and high-speed noise (Table 7.9).' },
+          { title: '3. Tooth Contact (Fβ, fx, fy & Patch %)', desc: 'Controls helix alignment and minimum flank contact area % length × % height (Tables 7.12 & 7.13).' },
+          { title: '4. Backlash (Classes A–H, jn min, ±fa, Ecs/EWme)', desc: 'Ensures lubrication film & thermal clearance plus disc-micrometer span W limits (Tables 7.16–7.24).' },
+        ],
+        ruleTip:
+          'Mixed accuracy grades (e.g., 8-7-7-C) follow the TCVN 1067-84 rule: Smoothness S can be at most 2 grades finer or 1 coarser than Kinematic K (K−2 ≤ S ≤ K+1), and Contact C within ±1 grade of S.',
+      },
     },
   },
   vi: {
@@ -1362,6 +1600,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       gaugeBlocks: 'Tổ hợp Căn mẫu',
       gdt3d: 'Dung sai Hình học 3D',
       keysSplines: 'Then bằng & Then hoa',
+      gears: 'Dung sai Bánh răng',
     },
     theme: {
       dark: 'Tối',
@@ -2125,13 +2364,135 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         },
       },
     },
+    gears: {
+      title: 'Dung sai Truyền động Bánh răng Trụ (TCVN 1067-84)',
+      subtitle: 'Tra cứu trọn bộ 4 mức dung sai (Động học, Làm việc êm, Tiếp xúc & Khe hở cạnh răng) theo Bảng 7.7 – 7.24',
+      standardRef: 'TCVN 1067-84 · GOST 1643-81',
+      unitLabel: 'Đơn vị',
+      moduleLabel: 'Mô-đun m (mm)',
+      teethLabel: 'Số răng z',
+      pitchDiaLabel: 'ĐK vòng chia d',
+      overrideDiaLabel: 'Nhập d riêng',
+      faceWidthLabel: 'Bề rộng vành b (mm)',
+      centerDistLabel: 'Khoảng cách trục a_w (mm)',
+      gradeModeLabel: 'Cấp chính xác (6–9)',
+      uniformMode: 'Đồng nhất (VD: 7)',
+      mixedMode: 'Phối hợp (K-S-C)',
+      uniformGradeLabel: 'Cấp chính xác chung',
+      kinematicGradeShort: 'Động học (K)',
+      smoothnessGradeShort: 'Làm việc êm (S)',
+      contactGradeShort: 'Tiếp xúc (C)',
+      backlashClassLabel: 'Dạng đối tiếp (A–H)',
+      backlashTolLabel: 'Loại dung sai khe hở',
+      matchingDefault: 'Tương ứng',
+      gradeRuleHint: 'Quy tắc TCVN 1067-84: K−2 ≤ S ≤ K+1 và S−1 ≤ C ≤ S+1',
+      gradeRuleViolation: 'Tổ hợp cấp chính xác vượt giới hạn TCVN 1067-84 (K−2 ≤ S ≤ K+1, S−1 ≤ C ≤ S+1).',
+      backlashUnsupportedWarn: 'Dạng đối tiếp đang chọn (H/E/D) chỉ quy định cho các cấp làm việc êm cao hơn trong Bảng 7.17–7.23.',
+      cadCalloutTitle: 'Ký hiệu cấp chính xác trên bản vẽ (TCVN 1067-84)',
+      compactCallout: 'Ký hiệu chuẩn bản vẽ',
+      fullCallout: 'Ký hiệu đầy đủ 3 mức',
+      copyCallout: 'Sao chép ký hiệu',
+      copied: 'Đã chép',
+      notSpecified: 'K/QĐ',
+      norm1Title: '1. Mức chính xác Động học',
+      norm1Subtitle: 'Bảng 7.7 & 7.8 — Sai số truyền chuyển động sau 1 vòng quay',
+      norm2Title: '2. Mức Làm việc êm',
+      norm2Subtitle: 'Bảng 7.9 — Va đập chu kỳ cao, rung động và tiếng ồn',
+      norm3Title: '3. Mức Tiếp xúc mặt răng',
+      norm3Subtitle: 'Bảng 7.12 & 7.13 — Phân bố tải trọng dọc chiều dài răng',
+      norm4Title: '4. Mức Khe hở cạnh răng & KC trục',
+      norm4Subtitle: 'Bảng 7.16 – 7.24 — Khe hở bôi trơn, giãn nở & chiều dày răng',
+      metrics: {
+        fr: 'Độ đảo hướng tâm vành răng (Fr)',
+        fp: 'Sai số tích lũy bước vòng (Fp)',
+        fiSingleKin: "Sai số động học bánh răng (Fi' = Fp+ff)",
+        fiDoubleKin: 'Dao động KC trục đo 1 vòng (Fi")',
+        fvw: 'Dao động pháp tuyến chung (Fvw)',
+        fc: 'Sai số lăn răng (Fc)',
+        fpt: 'Sai lệch bước vòng (±fpt)',
+        fpb: 'Sai lệch bước ăn khớp (±fpb)',
+        ff: 'Sai số prôfin răng (ff)',
+        fiSingleSmooth: "Sai số động học cục bộ (fi')",
+        fiDoubleSmooth: 'Dao động KC trục đo 1 răng (fi")',
+        fBeta: 'Sai số hướng răng (Fβ)',
+        fx: 'Độ không song song trục (fx)',
+        fy: 'Độ xiên trục (fy)',
+        fpxn: 'Sai số bước dọc pháp tuyến (±Fpxn)',
+        fk: 'Sai số tổng đường tiếp xúc (Fk)',
+        jnMin: 'Khe hở cạnh răng nhỏ nhất (jn min)',
+        fa: 'Sai lệch khoảng cách trục (±fa)',
+        eHs: 'Dịch chuyển phụ prôfin gốc (-EHs)',
+        tH: 'Dung sai dịch chuyển prôfin (TH)',
+        eCs: 'Sai lệch nhỏ nhất chiều dày răng (-Ecs)',
+        tC: 'Dung sai chiều dày răng (Tc)',
+        eWe: 'SL nhỏ nhất pháp tuyến chung (-EWe)',
+        eWme: 'SL nhỏ nhất PTC trung bình (-EWme)',
+        tWm: 'Dung sai PTC trung bình (Twm)',
+        tW: 'Dung sai khoảng PTC (Tw)',
+      },
+      contactPatchTitle: 'Vết tiếp xúc tổng nhỏ nhất (Bảng 7.13)',
+      contactPatchLength: 'Theo chiều dài răng',
+      contactPatchHeight: 'Theo chiều cao răng',
+      svgTitle: 'Sơ đồ Đo kiểm & Dung sai Bánh răng Trụ',
+      svgSubtitle: 'Hiển thị trực tiếp Fr, ±fpt, ff, jn min, Fβ và vùng vết tiếp xúc mặt răng',
+      svgPitchCircle: 'Vòng chia Ød',
+      svgBacklash: 'Khe hở jn min',
+      svgToothFlank: 'Mặt răng (b)',
+      svgContactArea: 'Vết tiếp xúc',
+      backlashClassDesc: {
+        H: 'Khe hở nhỏ nhất bằng 0 (jn min = 0) — Cơ cấu phân độ, đảo chiều chính xác',
+        E: 'Khe hở rất nhỏ — Truyền động chính xác cao trên máy công cụ',
+        D: 'Khe hở nhỏ — Hộp số chính xác, cơ cấu servo',
+        C: 'Khe hở trung bình nhỏ — Hộp số ô-tô, truyền động công nghiệp chính xác',
+        B: 'Khe hở bình thường — Thông dụng nhất cho hộp giảm tốc công nghiệp',
+        A: 'Khe hở lớn — Nhiệt độ làm việc cao, máy hạng nặng & máy nông nghiệp',
+      },
+      applicationTitle: 'Phạm vi sử dụng & Công nghệ gia công (Bảng 7.14)',
+      speedLimitLabel: 'Tốc độ vòng tối đa',
+      roughnessLabel: 'Nhám mặt răng',
+      efficiencyLabel: 'Hiệu suất tối thiểu',
+      gradeBadgePrefix: 'Cấp',
+      processLabel: 'Gia công:',
+      gradeApps: {
+        6: {
+          title: 'Cấp 6 — Bánh răng tốc độ cao, chính xác cao',
+          applications: 'Bánh răng tốc độ cao, ổn định, không ồn; chế tạo máy bay, ô-tô, hộp tốc độ chính xác và cơ cấu tinh.',
+          machining: 'Cắt lăn trên máy chính xác cao, sau đó mài thận trọng hoặc cà răng tinh.',
+        },
+        7: {
+          title: 'Cấp 7 — Hộp giảm tốc chính xác & công nghiệp phổ biến',
+          applications: 'Tốc độ hơi cao, công suất vừa phải; xích chạy dao máy công cụ, hộp giảm tốc ô-tô và hộp giảm tốc tiêu chuẩn.',
+          machining: 'Cắt lăn trên máy chính xác; bánh răng nhiệt luyện (tôi) bắt buộc gia công lần cuối (mài, cà, nghiền).',
+        },
+        8: {
+          title: 'Cấp 8 — Chế tạo máy nói chung',
+          applications: 'Hộp giảm tốc thông dụng, máy công cụ không yêu cầu phân độ, cơ cấu nâng chuyển, máy nông nghiệp, ô-tô tải.',
+          machining: 'Cắt lăn (bao hình) hoặc phay định hình chuẩn; thường không cần mài mặt răng.',
+        },
+        9: {
+          title: 'Cấp 9 — Tốc độ thấp / Gia công thô',
+          applications: 'Công việc thô tốc độ thấp, tời mỏ, máy nông nghiệp tải nặng và truyền động phụ không tải.',
+          machining: 'Gia công bằng phương pháp cắt răng bất kỳ; không yêu cầu gia công tinh đặc biệt.',
+        },
+      },
+      inspectionTitle: 'Hướng dẫn Đo kiểm Xưởng & Pháp tuyến chung (W)',
+      spanCalcTitle: 'Tham chiếu Khoảng Pháp tuyến chung (Răng thẳng α = 20°, x = 0)',
+      spanTeethLabel: 'Số răng đo kẹp (k)',
+      spanNominalLabel: 'Pháp tuyến danh nghĩa (W)',
+      spanLimitsLabel: 'Miền kích thước đo (W − EWe − Tw .. W − EWe)',
+      inspectionTips: [
+        'Dùng panme đĩa đo khoảng pháp tuyến chung W qua k răng tại 3–4 vị trí quanh vành: giá trị trung bình kiểm tra -EWme ± Twm, còn hiệu (Wmax − Wmin) kiểm tra trực tiếp Fvw!',
+        'Dùng máy kiểm tra ăn khớp hai phía với bánh răng mẫu để đo nhanh đồng thời Fi" (sau 1 vòng quay) và fi" (sau 1 răng) trong sản xuất hàng loạt.',
+        'Bôi bột màu xanh lên mặt răng bánh nhỏ rồi quay ăn khớp dưới tải nhẹ để đối chiếu vết tiếp xúc thực tế với tỷ lệ tối thiểu (% chiều dài × % chiều cao) theo Bảng 7.13.',
+      ],
+    },
     footer: {
-      reference: 'Tuân thủ chuẩn ISO 286-1:2010, ISO 286-2:2010, TCVN 2244-99, ISO 2768-1, TCVN 4216 & TCVN 2324-78.',
-      precisionNote: 'Mọi sai lệch được tính bằng µm và làm tròn chính xác theo bảng tiêu chuẩn ISO.',
+      reference: 'Tuân thủ chuẩn ISO 286-1/2, TCVN 2244-99, ISO 2768-1, TCVN 4216, TCVN 2324-78 & TCVN 1067-84.',
+      precisionNote: 'Mọi sai lệch được tính bằng µm và làm tròn chính xác theo bảng tiêu chuẩn.',
     },
     guide: {
       title: 'Hướng dẫn sử dụng nhanh',
-      subtitle: 'Tổng quan 5 mô-đun kỹ thuật cơ khí & đo lường chính xác trong ứng dụng',
+      subtitle: 'Tổng quan 6 mô-đun kỹ thuật cơ khí & đo lường chính xác trong ứng dụng',
       dontShowAgain: 'Không tự hiện lại khi mở ứng dụng',
       startUsingBtn: 'Bắt đầu sử dụng',
       prevBtn: 'Trước',
@@ -2145,6 +2506,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         '4. Căn mẫu M88',
         '5. GD&T 3D (14)',
         '6. Then & Then hoa',
+        '7. Bánh răng',
       ],
       s1: {
         heading: 'Bắt đầu nhanh & Cách đọc ký hiệu lắp ghép',
@@ -2252,6 +2614,19 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           'Chọn loạt (Nhẹ / Trung bình / Nặng), kích thước chuẩn (z × d × D), phương pháp định tâm (theo D, theo d hoặc mặt bên b) và kiểu lắp (Di động / Cố định) để tính đủ sai lệch D, d, b và sao chép ký hiệu chuẩn bản vẽ.',
         centeringTip:
           'Kinh nghiệm thiết kế: chọn định tâm theo D để kinh tế với bạc chưa tôi cứng (chuốt lỗ); chuyển sang định tâm theo d khi bạc cần tôi cứng (> 40 HRC) và mài tròn trong sau nhiệt luyện.',
+      },
+      s7: {
+        heading: 'Tab 6 — Dung sai Bánh răng Trụ (TCVN 1067-84 / GOST 1643-81)',
+        intro:
+          'Nhập mô-đun m, số răng z (tự tính d = m·z), bề rộng b và khoảng cách trục a_w để tra đầy đủ 4 mức dung sai bánh răng trực tiếp từ Bảng 7.7–7.24:',
+        norms: [
+          { title: '1. Mức Động học (Fr, Fp, Fi\', Fvw)', desc: 'Kiểm soát sai số góc quay tích lũy sau 1 vòng quay bánh răng (Bảng 7.7 & 7.8).' },
+          { title: '2. Mức Làm việc êm (±fpt, ±fpb, ff, fi\')', desc: 'Kiểm soát va đập răng, rung động và độ ồn ở tốc độ cao (Bảng 7.9).' },
+          { title: '3. Mức Tiếp xúc (Fβ, fx, fy & Vết tiếp xúc %)', desc: 'Kiểm soát sai số hướng răng và tỷ lệ % chiều dài × % chiều cao vết tiếp xúc (Bảng 7.12 & 7.13).' },
+          { title: '4. Khe hở cạnh răng (A–H, jn min, ±fa, Ecs/EWme)', desc: 'Đảm bảo khe hở dầu bôi trơn, giãn nở nhiệt và miền đo panme pháp tuyến chung W (Bảng 7.16–7.24).' },
+        ],
+        ruleTip:
+          'Khi chọn cấp phối hợp (VD: 8-7-7-C), tuân thủ quy tắc TCVN 1067-84: cấp làm việc êm S cao hơn tối đa 2 cấp hoặc thấp hơn tối đa 1 cấp so với động học K (K−2 ≤ S ≤ K+1), và cấp tiếp xúc C lệch tối đa ±1 cấp so với S.',
       },
     },
   },
